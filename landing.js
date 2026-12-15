@@ -25,7 +25,13 @@
       opt.body = JSON.stringify(opt.body);
     }
     return fetch("/api" + path, opt).then(function (r) {
-      return r.json().then(function (d) {
+      return r.text().then(function (txt) {
+        var d = {};
+        try {
+          d = JSON.parse(txt);
+        } catch (_) {
+          d = { error: txt || "Server returned an unexpected response." };
+        }
         if (!r.ok) {
           throw Object.assign(new Error(d.error || "Error"), { status: r.status });
         }

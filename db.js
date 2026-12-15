@@ -275,11 +275,15 @@ async function initDB() {
 async function getState() {
   await initDB();
   if (mongoConnected && mongoose.connection.readyState === 1) {
-    const doc = await StoreDoc.findById('main').lean();
-    if (doc && doc.data) return doc.data;
-    const seed = readLocalState();
-    await StoreDoc.findByIdAndUpdate('main', { data: seed }, { upsert: true });
-    return seed;
+    try {
+      const doc = await StoreDoc.findById('main').lean();
+      if (doc && doc.data) return doc.data;
+      const seed = readLocalState();
+      await StoreDoc.findByIdAndUpdate('main', { data: seed }, { upsert: true });
+      return seed;
+    } catch (err) {
+      console.warn('MongoDB read failed, using local fallback:', err.message);
+    }
   }
   return readLocalState();
 }
@@ -288,7 +292,11 @@ async function saveState(state) {
   await initDB();
   writeLocalState(state);
   if (mongoConnected && mongoose.connection.readyState === 1) {
-    await StoreDoc.findByIdAndUpdate('main', { data: state }, { upsert: true });
+    try {
+      await StoreDoc.findByIdAndUpdate('main', { data: state }, { upsert: true });
+    } catch (err) {
+      console.warn('MongoDB write failed, kept local state:', err.message);
+    }
   }
 }
 

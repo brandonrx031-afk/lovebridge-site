@@ -17,7 +17,8 @@ function markNav(activeId){["n0","n1","ns","nc","n2","np","n3"].forEach(function
 
 function live(){
  if(!T||ES||T.indexOf("static_")===0)return;
- ES=new EventSource("/api/stream?t="+encodeURIComponent(T));
+ var base=(window.CFG&&CFG.apiBase)?CFG.apiBase.replace(/\/+$/,""):"";
+ ES=new EventSource(base+"/api/stream?t="+encodeURIComponent(T));
  ES.addEventListener("msg",function(e){var d=JSON.parse(e.data);if(cur&&cur.id==d.from){bub(d.body,0,d.flag);$("ty")&&($("ty").textContent="")}else toast("💬 "+d.name+": "+d.body)});
  ES.addEventListener("typing",function(e){if(cur&&cur.id==JSON.parse(e.data).from&&$("ty")){$("ty").textContent=t("typing");clearTimeout(window._ty);window._ty=setTimeout(function(){$("ty").textContent=""},2500)}});
  ES.addEventListener("like",function(){toast("❤️ Someone liked you")});
@@ -205,6 +206,6 @@ function nav(){
 $("nl").onclick=function(){LG=LG=="sw"?"en":"sw";localStorage.setItem("mm_lang",LG);nav();SCR()};
 $("lo").onclick=logout;
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
-if(!T)location.replace("login.html");else{api("/me").then(function(){live();nav();if(location.hash==="#pricing"){SCR=pricing;markNav("np");pricing()}else{markNav("n0");home()}}).catch(function(){})}
+if(!T)location.replace("login.html");else{api("/me").then(function(){live();nav();if(location.hash==="#pricing"){SCR=pricing;markNav("np");pricing()}else{markNav("n0");home()}}).catch(function(e){if(!e||e.status!==401){nav();if(location.hash==="#pricing"){SCR=pricing;markNav("np");pricing()}else{markNav("n0");home()}}})}
 window.addEventListener("hashchange",function(){if(T&&location.hash==="#pricing"){SCR=pricing;markNav("np");pricing()}});
 })();

@@ -21,28 +21,43 @@ app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
-// 2. CORS Configuration
+// 2. CORS Configuration (allows same-origin, Render, InfinityFree, and configured FRONTEND_URL)
 const extraOrigins = String(process.env.FRONTEND_URL || '')
   .split(',')
   .map((s) => s.trim())
   .filter(Boolean);
-const allowedOrigins = [
+const allowedOrigins = new Set([
   'http://localhost:3000',
   'http://localhost:8080',
   `http://localhost:${PORT}`,
   process.env.BASE_URL,
+  process.env.RENDER_EXTERNAL_URL,
   ...extraOrigins
-].filter(Boolean);
+].filter(Boolean));
 
-app.use(cors({
-  origin(origin, callback) {
-    if (!origin || allowedOrigins.includes(origin)) {
-      return callback(null, true);
-    }
-    return callback(new Error('Not allowed by CORS'));
-  },
-  credentials: true
-}));
+app.use((req, res, next) => {
+  const host = req.get('host');
+  const dynamicAllowed = new Set(allowedOrigins);
+  if (host) {
+    dynamicAllowed.add(`https://${host}`);
+    dynamicAllowed.add(`http://${host}`);
+  }
+  return cors({
+    origin(origin, callback) {
+      if (
+        !origin ||
+        dynamicAllowed.has(origin) ||
+        /^https:\/\/[a-z0-9-]+\.onrender\.com$/i.test(origin) ||
+        /^https?:\/\/[a-z0-9.-]+\.(infinityfreeapp\.com|epizy\.com|rf\.gd)$/i.test(origin) ||
+        /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)
+      ) {
+        return callback(null, true);
+      }
+      return callback(new Error('Not allowed by CORS'));
+    },
+    credentials: true
+  })(req, res, next);
+});
 
 // 3. Rate Limiting (skip high-frequency SSE stream)
 const limiter = rateLimit({
@@ -884,21 +899,27 @@ app.post('/api/pay/mpesa', auth, async (req, res) => {
   }
 
   const cfg = getMpesaConfig();
+  const inferredSiteBase =
+    process.env.RENDER_EXTERNAL_URL ||
+    (req.get('host') ? `${req.protocol}://${req.get('host')}` : '');
+  const siteBase = (cfg.siteBase && !cfg.siteBase.includes('trycloudflare.com') && !cfg.siteBase.includes('lovebridge-international.onrender.com'))
+    ? cfg.siteBase
+    : (inferredSiteBase || cfg.siteBase);
   if (!cfg.key || !cfg.secret || !cfg.passkey) {
     return res.status(503).json({
       error: 'M-Pesa Daraja credentials (MPESA_KEY, MPESA_SECRET, MPESA_PASSKEY) are missing in .env.'
     });
   }
-  if (!cfg.siteBase || !cfg.callbackSecret) {
+  if (!siteBase || !cfg.callbackSecret) {
     return res.status(503).json({
-      error: 'BASE_URL and CALLBACK_SECRET must be set in .env so Safaricom can send the STK prompt.'
+      error: 'BASE_URL and CALLBACK_SECRET must be set so Safaricom can send the STK prompt.'
     });
   }
 
   try {
     const token = await getDarajaToken(cfg);
     const { ts, password } = darajaTimestampAndPassword(cfg);
-    const callbackUrl = `${cfg.siteBase}/api/pay-callback/${cfg.callbackSecret}`;
+    const callbackUrl = `${siteBase.replace(/\/+$/, '')}/api/pay-callback/${cfg.callbackSecret}`;
 
     const stkRes = await fetch(`${cfg.baseUrl}/mpesa/stkpush/v1/processrequest`, {
       method: 'POST',
@@ -1195,6 +1216,11 @@ app.delete('/api/admin/certificates/:id', requireAdmin, async (req, res) => {
   state.certificates = (state.certificates || []).filter((c) => Number(c.id) !== id);
   await saveState(state);
   res.json({ ok: true });
+});
+
+app.use('/api', (err, req, res, next) => {
+  console.error('API error:', err);
+  res.status(err.status || 500).json({ error: err.message || 'Server error' });
 });
 
 if (!process.env.VERCEL) {
