@@ -185,7 +185,7 @@ function pricing(){
 }
 
 // ---- Dashboard page wiring ----
-var _a=api;api=function(p,o){return _a(p,o).catch(function(e){if(e.status==401){try{localStorage.removeItem("mm_token")}catch(x){}location.replace("login.html")}else if(e.status==402)plans(e.message);throw e})};
+var _a=api;api=function(p,o){return _a(p,o).catch(function(e){if(e.status==401&&!(o&&o.noRedirect)){try{localStorage.removeItem("mm_token")}catch(x){}location.replace("login.html")}else if(e.status==402)plans(e.message);throw e})};
 var SCR=home;
 function nav(){
  [["n0","home","🏠",home],["n1","discover","💞",browseView],["ns","sugar","👑",sugarMummies],["nc","confessions","💌",confessions],["n2","inbox","💬",inbox],["np","pricing","⭐",pricing],["n3","profile","👤",profile]].forEach(function(x){
@@ -205,6 +205,6 @@ function nav(){
 $("nl").onclick=function(){LG=LG=="sw"?"en":"sw";localStorage.setItem("mm_lang",LG);nav();SCR()};
 $("lo").onclick=logout;
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
-if(!T)location.replace("login.html");else{live();nav();if(location.hash==="#pricing"){SCR=pricing;markNav("np");pricing()}else{markNav("n0");home()}}
+if(!T)location.replace("login.html");else{api("/me").then(function(){live();nav();if(location.hash==="#pricing"){SCR=pricing;markNav("np");pricing()}else{markNav("n0");home()}}).catch(function(){})}
 window.addEventListener("hashchange",function(){if(T&&location.hash==="#pricing"){SCR=pricing;markNav("np");pricing()}});
 })();
