@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Connection Certificates Admin – LoveBridge International</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="landing.css">
+  <style>
+    .admin-grid { display: grid; gap: 24px; grid-template-columns: 1fr 1fr; align-items: start; margin-top: 22px; }
+    .cert-sheet {
+      background: linear-gradient(160deg, #ffffff 0%, #f1f5f9 100%);
+      color: #0f172a;
+      border: 3px double #ff2e63;
+      border-radius: 22px;
+      padding: 36px 28px;
+      text-align: center;
+      box-shadow: var(--shadow-md);
+      position: relative;
+    }
+    .cert-seal {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 58px; height: 58px; border-radius: 50%;
+      background: linear-gradient(135deg, #ff2e63, #e11d48);
+      color: #fff; font-size: 24px; margin-bottom: 10px;
+      box-shadow: 0 8px 20px rgba(255, 46, 99, 0.28);
+    }
+    .cert-names {
+      font-family: var(--font-display);
+      font-size: clamp(24px, 3vw, 32px);
+      color: #e11d48;
+      margin: 12px 0;
+    }
+    .cert-meta { font-size: 13px; color: #475569; margin-top: 18px; border-top: 1px solid #e2e8f0; padding-top: 14px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { border-bottom: 1px solid var(--bd); padding: 10px 8px; text-align: left; font-size: 14px; vertical-align: top; }
+    @media (max-width: 860px) { .admin-grid { grid-template-columns: 1fr; } }
+    @media print {
+      header, .no-print { display: none !important; }
+      body { background: #fff !important; }
+      .admin-grid { display: block; }
+      .cert-sheet { box-shadow: none; margin: 0 auto; max-width: 720px; page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="w">
+      <a class="logo" href="/"><span>♥</span> LoveBridge International</a>
+      <nav>
+        <a href="admin.html">Admin Console</a>
+        <a href="app.html">Member Dashboard</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="w" style="padding: 36px 22px 80px">
+    <div class="no-print">
+      <h1>Connection Certificates</h1>
+      <p class="mu">Verify successful couple connections and issue official LoveBridge International certificates.</p>
+
+      <div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px">
+        <input id="adminKey" type="password" placeholder="Enter ADMIN_KEY" style="max-width:300px">
+        <button class="btn" id="unlockBtn" type="button">Unlock Certificates Admin</button>
+        <span class="mu" id="statusMsg"></span>
+      </div>
+    </div>
+
+    <div id="workspace" style="display:none">
+      <div class="admin-grid">
+        <form class="card no-print" id="certForm">
+          <h2 style="font-size:24px;margin-bottom:6px">Issue a Certificate</h2>
+          <p class="mu" style="margin:0 0 12px;font-size:14px">Select members or type names directly below.</p>
+          <label>Partner 1 (Member)</label>
+          <select id="m1Select"><option value="">Custom name below…</option></select>
+          <input id="m1Name" placeholder="Partner 1 full name" required style="margin-top:8px">
+
+          <label>Partner 2 (Member)</label>
+          <select id="m2Select"><option value="">Custom name below…</option></select>
+          <input id="m2Name" placeholder="Partner 2 full name" required style="margin-top:8px">
+
+          <label>Certificate Title</label>
+          <input id="certTitle" value="Official Certificate of Connection" required>
+
+          <label>Milestone / Recognition Note</label>
+          <input id="certNote" value="Awarded in recognition of a genuine, verified connection formed on LoveBridge International." required>
+
+          <label>Issue Date</label>
+          <input id="certDate" type="date" required>
+
+          <p style="margin:18px 0 0;display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn" type="submit">Issue Certificate</button>
+            <button class="btn o" type="button" onclick="window.print()">🖨️ Print Preview</button>
+          </p>
+          <div class="msg" id="issueMsg"></div>
+        </form>
+
+        <div>
+          <div class="cert-sheet" id="certPreview">
+            <div class="cert-seal">♥</div>
+            <div style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#6d5e63;font-weight:700">LoveBridge International</div>
+            <h2 id="pvTitle" style="font-size:28px;margin:8px 0 4px;color:#1d1518">Official Certificate of Connection</h2>
+            <p class="mu" style="margin:0;color:#6d5e63">This proudly certifies the verified connection between</p>
+            <div class="cert-names" id="pvNames">Partner One &amp; Partner Two</div>
+            <p id="pvNote" style="max-width:44ch;margin:0 auto;color:#3d2f34;font-size:15px">Awarded in recognition of a genuine, verified connection formed on LoveBridge International.</p>
+            <div class="cert-meta">
+              <b>Certificate ID:</b> <span id="pvCode">LBI-CERT-PREVIEW</span> · <b>Date:</b> <span id="pvDate"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section class="no-print" style="padding:40px 0 0">
+        <h2 style="font-size:26px">Mutual Matches &amp; Confessions Ready for Certification</h2>
+        <div class="admin-grid" style="margin-top:12px">
+          <div class="card">
+            <b>Mutual Matches</b>
+            <div id="matchesTable" class="mu" style="margin-top:8px">None yet.</div>
+          </div>
+          <div class="card">
+            <b>Member Confessions &amp; Proof</b>
+            <div id="confessionsTable" class="mu" style="margin-top:8px">None yet.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="no-print" style="padding:36px 0 0">
+        <h2 style="font-size:26px">Issued Certificates</h2>
+        <div class="card" style="margin-top:12px;overflow-x:auto">
+          <table>
+            <thead>
+              <tr><th>Code</th><th>Couple</th><th>Title</th><th>Date</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="certList"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="static-api.js"></script>
+  <script>
+    function $(id) { return document.getElementById(id); }
+    function esc(s) {
+      return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+      });
+    }
+
+    var today = new Date().toISOString().slice(0, 10);
+    $("certDate").value = today;
+    $("pvDate").textContent = today;
+
+    function updatePreview(code) {
+      $("pvTitle").textContent = $("certTitle").value || "Official Certificate of Connection";
+      var n1 = $("m1Name").value.trim() || "Partner One";
+      var n2 = $("m2Name").value.trim() || "Partner Two";
+      $("pvNames").textContent = n1 + " & " + n2;
+      $("pvNote").textContent = $("certNote").value;
+      $("pvDate").textContent = $("certDate").value || today;
+      if (code) $("pvCode").textContent = code;
+    }
+
+    ["m1Name", "m2Name", "certTitle", "certNote", "certDate"].forEach(function (id) {
+      $(id).addEventListener("input", function () { updatePreview(); });
+    });
+
+    function headers() {
+      return {
+        "Content-Type": "application/json",
+        "x-admin-key": $("adminKey").value
+      };
+    }
+
+    async function loadData() {
+      $("statusMsg").textContent = "Loading…";
+      var res = await fetch("/api/admin/connections", { headers: headers() });
+      if (!res.ok) {
+        var err = await res.json().catch(function () { return {}; });
+        $("statusMsg").textContent = err.error || "Invalid admin key";
+        return;
+      }
+      var data = await res.json();
+      $("statusMsg").textContent = "Unlocked ✓";
+      $("workspace").style.display = "block";
+
+      var opts = '<option value="">Custom name below…</option>' +
+        data.members.map(function (m) {
+          return '<option value="' + m.id + '" data-name="' + esc(m.name) + '">' + esc(m.name) + ' (#' + m.id + ')</option>';
+        }).join("");
+      $("m1Select").innerHTML = opts;
+      $("m2Select").innerHTML = opts;
+
+      $("m1Select").onchange = function () {
+        var opt = this.options[this.selectedIndex];
+        if (opt && opt.dataset.name) { $("m1Name").value = opt.dataset.name; updatePreview(); }
+      };
+      $("m2Select").onchange = function () {
+        var opt = this.options[this.selectedIndex];
+        if (opt && opt.dataset.name) { $("m2Name").value = opt.dataset.name; updatePreview(); }
+      };
+
+      $("matchesTable").innerHTML = data.matches.length
+        ? data.matches.map(function (m) {
+            return '<div style="padding:8px 0;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+              '<span><b>' + esc(m.memberOneName) + '</b> &amp; <b>' + esc(m.memberTwoName) + '</b></span>' +
+              '<button class="btn o" type="button" style="padding:5px 12px;font-size:12px" onclick="prefillCouple(\'' + esc(m.memberOneName) + '\',\'' + esc(m.memberTwoName) + '\',' + m.memberOneId + ',' + m.memberTwoId + ')">Prefill</button></div>';
+          }).join("")
+        : '<p class="mu">No mutual matches recorded yet.</p>';
+
+      $("confessionsTable").innerHTML = data.confessions.length
+        ? data.confessions.map(function (c) {
+            return '<div style="padding:8px 0;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+              '<div><b>' + esc(c.title) + '</b><br><small>' + esc(c.authorName) + (c.partnerName ? ' &amp; ' + esc(c.partnerName) : '') + '</small></div>' +
+              '<button class="btn o" type="button" style="padding:5px 12px;font-size:12px" onclick="prefillCouple(\'' + esc(c.authorName) + '\',\'' + esc(c.partnerName || 'Partner') + '\',' + (c.userId || 'null') + ',null)">Prefill</button></div>';
+          }).join("")
+        : '<p class="mu">No confessions posted yet.</p>';
+
+      $("certList").innerHTML = data.certificates.map(function (c) {
+        return '<tr><td><b>' + esc(c.code) + '</b></td><td>' + esc(c.memberOne) + ' &amp; ' + esc(c.memberTwo) + '</td><td>' + esc(c.title) + '</td><td>' + esc(c.issuedDate) + '</td><td style="display:flex;gap:6px;flex-wrap:wrap">' +
+          '<button class="btn o" type="button" style="padding:5px 12px;font-size:12px" onclick=\'previewCert(' + JSON.stringify(c) + ')\'>Preview &amp; Print</button>' +
+          '<button class="btn o" type="button" style="padding:5px 12px;font-size:12px" onclick="revokeCert(' + c.id + ')">Delete</button></td></tr>';
+      }).join("") || '<tr><td colspan="5" class="mu">No certificates issued yet.</td></tr>';
+    }
+
+    window.prefillCouple = function (n1, n2, id1, id2) {
+      $("m1Name").value = n1;
+      $("m2Name").value = n2;
+      if (id1) $("m1Select").value = String(id1);
+      if (id2) $("m2Select").value = String(id2);
+      updatePreview("LBI-CERT-PREVIEW");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    window.previewCert = function (c) {
+      $("m1Name").value = c.memberOne;
+      $("m2Name").value = c.memberTwo;
+      $("certTitle").value = c.title;
+      $("certNote").value = c.note;
+      $("certDate").value = c.issuedDate;
+      updatePreview(c.code);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    window.revokeCert = async function (id) {
+      if (!confirm("Delete this certificate?")) return;
+      await fetch("/api/admin/certificates/" + id, { method: "DELETE", headers: headers() });
+      loadData();
+    };
+
+    $("unlockBtn").onclick = loadData;
+
+    $("certForm").onsubmit = async function (e) {
+      e.preventDefault();
+      $("issueMsg").textContent = "";
+      var res = await fetch("/api/admin/certificates", {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({
+          memberOne: $("m1Name").value,
+          memberTwo: $("m2Name").value,
+          memberOneId: $("m1Select").value || null,
+          memberTwoId: $("m2Select").value || null,
+          title: $("certTitle").value,
+          note: $("certNote").value,
+          issuedDate: $("certDate").value
+        })
+      });
+      var data = await res.json();
+      if (!res.ok) {
+        $("issueMsg").textContent = data.error || "Failed to issue certificate.";
+        return;
+      }
+      $("issueMsg").textContent = "Issued certificate " + data.code + " ✓";
+      updatePreview(data.code);
+      loadData();
+    };
+  </script>
+</body>
+</html>

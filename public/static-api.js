@@ -1,0 +1,216 @@
+/* Static-host compatibility shim (for InfinityFree / static hosting without Node.js) */
+(function () {
+  var origFetch = window.fetch;
+  if (!origFetch) return;
+
+  var STORE_KEY = "lbi_static_db_v1";
+  var DEMO_PROFILES = [
+    { id: "demo_1", name: "Amina", age: 27, gender: "Woman", country: "Kenya", city: "Nairobi", color: "#3b1823", interests: ["Travel", "Music", "Cooking"], verified: true, bio: "Architecture lover seeking genuine conversation and weekend getaways.", isDemo: true },
+    { id: "demo_2", name: "Kwame", age: 31, gender: "Man", country: "Ghana", city: "Accra", color: "#242029", interests: ["Football", "Faith", "Business"], verified: true, bio: "Entrepreneur who enjoys jazz nights and honest connections.", isDemo: true },
+    { id: "demo_3", name: "Zawadi", age: 24, gender: "Woman", country: "Kenya", city: "Kisumu", color: "#5c2434", interests: ["Dancing", "Movies"], verified: false, bio: "Warm-hearted creative looking for someone intentional.", isDemo: true },
+    { id: "demo_4", name: "Chidi", age: 29, gender: "Man", country: "Nigeria", city: "Lagos", color: "#1e2832", interests: ["Tech", "Gym", "Travel"], verified: true, bio: "Product designer building things across Africa.", isDemo: true },
+    { id: "demo_5", name: "Naledi", age: 26, gender: "Woman", country: "Uganda", city: "Kampala", color: "#4c342b", interests: ["Art", "Hiking", "Reading"], verified: true, bio: "Gallery curator with a soft spot for espresso and sunsets.", isDemo: true },
+    { id: "demo_6", name: "Otieno", age: 33, gender: "Man", country: "Kenya", city: "Homa Bay", color: "#222826", interests: ["Fishing", "Family", "Music"], verified: false, bio: "Calm, family-oriented, and ready for something lasting.", isDemo: true }
+  ];
+
+  function loadStore() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    var seed = {
+      nextId: 101,
+      users: [
+        { id: 9001, name: "Beatrice W.", age: 44, gender: "Woman", seeking: "Man", country: "Kenya", city: "Karen, Nairobi", email: "vip9001@lovebridge.local", password: "", bio: "Established businesswoman in Nairobi looking for a respectful, ambitious companion for travel, fine dining, and generous support.", interests: ["Fine Dining", "Safari Travel", "Mentorship", "Wine"], verified: true, email_ok: true, online: true, isSugarMummy: true, vipTier: "Platinum Patron", allowanceNote: "Travel & lifestyle support", ref_code: "VIP9001", photos: [], createdAt: new Date().toISOString() },
+        { id: 9002, name: "Lady Victoria M.", age: 48, gender: "Woman", seeking: "Man", country: "Kenya", city: "Nyali, Mombasa", email: "vip9002@lovebridge.local", password: "", bio: "Coastal real estate investor seeking calm, loyal company for beachfront weekends and long-term mutual pampering.", interests: ["Yachting", "Real Estate", "Wellness", "Art"], verified: true, email_ok: true, online: true, isSugarMummy: true, vipTier: "Executive VIP", allowanceNote: "Monthly allowance & coastal getaways", ref_code: "VIP9002", photos: [], createdAt: new Date().toISOString() },
+        { id: 9003, name: "Dr. Evelyn A.", age: 41, gender: "Woman", seeking: "Man", country: "Ghana", city: "East Legon, Accra", email: "vip9003@lovebridge.local", password: "", bio: "Medical director splitting time between Accra and Nairobi. Looking for an attentive younger partner who values discretion.", interests: ["International Travel", "Fashion", "Business"], verified: true, email_ok: true, online: false, isSugarMummy: true, vipTier: "Diamond VIP", allowanceNote: "Business & lifestyle backing", ref_code: "VIP9003", photos: [], createdAt: new Date().toISOString() },
+        { id: 9004, name: "Sophia K.", age: 46, gender: "Woman", seeking: "Man", country: "Uganda", city: "Kololo, Kampala", email: "vip9004@lovebridge.local", password: "", bio: "Hospitality founder seeking genuine warmth, good conversation, and stylish evenings out.", interests: ["Golf", "Luxury Hotels", "Music"], verified: true, email_ok: true, online: true, isSugarMummy: true, vipTier: "Gold Patron", allowanceNote: "Weekly dates & gifts", ref_code: "VIP9004", photos: [], createdAt: new Date().toISOString() }
+      ],
+      likes: [],
+      messages: [],
+      payments: [],
+      confessions: [
+        { id: 1, userId: 100, authorName: "Amina & Brian", partnerName: "Brian K.", title: "Met in Nairobi, now celebrating 6 months", story: "We matched right here on LoveBridge International, met for coffee in Westlands, and verified our connection with a certificate.", metDate: "2026-06-14", proofNote: "Verified couple certificate issued by LoveBridge International.", createdAt: new Date().toISOString() }
+      ],
+      certificates: [
+        { id: 1, code: "LBI-CERT-2026-001", memberOne: "Amina N.", memberTwo: "Brian K.", title: "Official Certificate of Connection", note: "Awarded in recognition of a genuine, verified connection formed on LoveBridge International.", issuedDate: "2026-11-20", issuedAt: new Date().toISOString() }
+      ]
+    };
+    saveStore(seed);
+    return seed;
+  }
+
+  function saveStore(st) {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(st)); } catch (_) {}
+  }
+
+  function jsonRes(data, status) {
+    return new Response(JSON.stringify(data), {
+      status: status || 200,
+      headers: { "Content-Type": "application/json" }
+    });
+  }
+
+  function getUid(init) {
+    var h = (init && init.headers) || {};
+    var auth = h.Authorization || h.authorization || "";
+    var tok = auth.replace(/^Bearer\s+/i, "");
+    if (tok.indexOf("static_") === 0) return Number(tok.slice(7));
+    return null;
+  }
+
+  function handleStatic(path, init) {
+    var method = ((init && init.method) || "GET").toUpperCase();
+    var body = {};
+    if (init && init.body && typeof init.body === "string") {
+      try { body = JSON.parse(init.body); } catch (_) {}
+    }
+    var st = loadStore();
+    var p = path.split("?")[0];
+    var qs = new URLSearchParams(path.indexOf("?") >= 0 ? path.slice(path.indexOf("?") + 1) : "");
+    var uid = getUid(init);
+    var me = uid ? st.users.find(function (u) { return u.id === uid; }) : null;
+
+    if (p === "/api/public") {
+      return jsonRes({ brand: "LoveBridge International", payName: (window.CFG && CFG.payName) || "LoveBridge International" });
+    }
+    if (p === "/api/register" && method === "POST") {
+      if (!body.name || !body.email || !body.password) return jsonRes({ error: "Name, email and password are required." }, 400);
+      var em = String(body.email).trim().toLowerCase();
+      if (st.users.some(function (u) { return u.email === em; })) return jsonRes({ error: "An account with that email already exists." }, 409);
+      var user = {
+        id: st.nextId++, name: body.name, age: Number(body.age) || 25, gender: body.gender || "Woman",
+        seeking: body.seeking || "Man", country: body.country || "Kenya", city: body.city || "",
+        email: em, password: body.password, bio: "", interests: [], photos: [],
+        verified: false, email_ok: true, online: true, ref_code: "LBI" + (st.nextId - 1),
+        createdAt: new Date().toISOString()
+      };
+      st.users.push(user);
+      saveStore(st);
+      return jsonRes({ token: "static_" + user.id, user: user }, 201);
+    }
+    if (p === "/api/login" && method === "POST") {
+      var lem = String(body.email || "").trim().toLowerCase();
+      var found = st.users.find(function (u) { return u.email === lem && u.password === body.password; });
+      if (!found) return jsonRes({ error: "Invalid email or password." }, 401);
+      found.online = true;
+      saveStore(st);
+      return jsonRes({ token: "static_" + found.id, user: found });
+    }
+    if (p === "/api/resend-confirmation" && method === "POST") return jsonRes({ ok: true });
+    if (p === "/api/forgot" && method === "POST") return jsonRes({ ok: true });
+
+    if (p.indexOf("/api/admin/") === 0) {
+      if (p === "/api/admin/connections") {
+        return jsonRes({ members: st.users, matches: [], confessions: st.confessions, certificates: st.certificates });
+      }
+      if (p === "/api/admin/certificates" && method === "POST") {
+        var seq = String(st.certificates.length + 1).padStart(3, "0");
+        var cert = {
+          id: Date.now(), code: "LBI-CERT-" + new Date().getFullYear() + "-" + seq,
+          memberOne: body.memberOne, memberTwo: body.memberTwo,
+          memberOneId: body.memberOneId ? Number(body.memberOneId) : null,
+          memberTwoId: body.memberTwoId ? Number(body.memberTwoId) : null,
+          title: body.title || "Official Certificate of Connection",
+          note: body.note || "Awarded in recognition of a genuine connection on LoveBridge International.",
+          issuedDate: body.issuedDate || new Date().toISOString().slice(0, 10)
+        };
+        st.certificates.unshift(cert);
+        saveStore(st);
+        return jsonRes(cert, 201);
+      }
+      if (p.indexOf("/api/admin/certificates/") === 0 && method === "DELETE") {
+        var cid = Number(p.split("/").pop());
+        st.certificates = st.certificates.filter(function (c) { return c.id !== cid; });
+        saveStore(st);
+        return jsonRes({ ok: true });
+      }
+      return jsonRes([]);
+    }
+
+    if (!me) return jsonRes({ error: "Please log in" }, 401);
+
+    if (p === "/api/me" && method === "GET") return jsonRes(me);
+    if (p === "/api/me" && method === "PUT") { Object.assign(me, body); saveStore(st); return jsonRes(me); }
+    if (p === "/api/dashboard") {
+      return jsonRes({
+        user: me,
+        likes: st.likes.filter(function (l) { return l.to === me.id; }).length,
+        matches: 0,
+        msgs: st.messages.filter(function (m) { return m.fromu === me.id || m.tou === me.id; }).length,
+        strength: 50,
+        todo: ["photo", "bio"],
+        payments: st.payments.filter(function (x) { return x.uid === me.id; }),
+        warnings: [],
+        certificates: st.certificates.filter(function (c) { return c.memberOneId === me.id || c.memberTwoId === me.id; }),
+        boost: false
+      });
+    }
+    if (p === "/api/live-members") {
+      var g = qs.get("gender") || "", c = qs.get("country") || "", o = qs.get("online") === "1";
+      var members = st.users.map(function (u) { return Object.assign({}, u, { isMe: u.id === me.id, score: 86 }); })
+        .filter(function (u) { return (!g || u.gender === g) && (!c || u.country === c) && (!o || u.online); });
+      var demos = DEMO_PROFILES.filter(function (d) { return (!g || d.gender === g) && (!c || d.country === c) && !o; });
+      return jsonRes({ onlineCount: st.users.filter(function (u) { return u.online; }).length, totalJoined: st.users.length, members: members, demoProfiles: demos });
+    }
+    if (p === "/api/browse") {
+      return jsonRes(st.users.filter(function (u) { return u.id !== me.id; }).map(function (u) { return Object.assign({}, u, { score: 85 }); }));
+    }
+    if (p === "/api/sugarmummies") {
+      var sc = qs.get("country") || "", so = qs.get("online") === "1";
+      return jsonRes(st.users.filter(function (u) { return u.isSugarMummy && (!sc || u.country === sc) && (!so || u.online); }));
+    }
+    if (p === "/api/confessions" && method === "GET") return jsonRes(st.confessions);
+    if (p === "/api/confessions" && method === "POST") {
+      var entry = { id: Date.now(), userId: me.id, authorName: me.name, partnerName: body.partnerName || "", title: body.title, story: body.story, metDate: body.metDate || "", proofNote: body.proofNote || "", createdAt: new Date().toISOString() };
+      st.confessions.unshift(entry);
+      saveStore(st);
+      return jsonRes(entry, 201);
+    }
+    if (p === "/api/certificates") {
+      return jsonRes(st.certificates.filter(function (c) { return c.memberOneId === me.id || c.memberTwoId === me.id; }));
+    }
+    if (p.indexOf("/api/like/") === 0 && method === "POST") {
+      var tid = Number(p.split("/").pop());
+      st.likes.push({ from: me.id, to: tid, ts: new Date().toISOString() });
+      saveStore(st);
+      return jsonRes({ ok: true, match: false });
+    }
+    if (p === "/api/inbox") return jsonRes([]);
+    if (p.indexOf("/api/messages/") === 0) {
+      var oid = Number(p.split("/").pop());
+      if (method === "POST") {
+        st.messages.push({ id: Date.now(), fromu: me.id, tou: oid, body: body.body, ts: new Date().toISOString() });
+        saveStore(st);
+        return jsonRes({ ok: true });
+      }
+      return jsonRes(st.messages.filter(function (m) { return (m.fromu === me.id && m.tou === oid) || (m.fromu === oid && m.tou === me.id); }));
+    }
+    if (p === "/api/pay/mpesa" && method === "POST") {
+      var chk = "CHK_" + Date.now();
+      st.payments.push({ checkout: chk, uid: me.id, plan: body.plan, phone: body.phone, amount: body.plan === "plus" ? 999 : 2499, status: "pending", ts: new Date().toISOString() });
+      saveStore(st);
+      return jsonRes({ checkout: chk, message: "Till payment prompt recorded. Complete on your phone or contact WhatsApp support." });
+    }
+    if (p.indexOf("/api/pay/status/") === 0) return jsonRes({ status: "pending", user: me });
+    return jsonRes({ ok: true });
+  }
+
+  window.fetch = function (input, init) {
+    var url = typeof input === "string" ? input : (input && input.url) || "";
+    if (url.indexOf("/api/") === 0) {
+      var base = (window.CFG && CFG.apiBase) ? CFG.apiBase.replace(/\/+$/, "") : "";
+      if (base) {
+        return origFetch.call(window, base + url, init);
+      }
+      return origFetch.call(window, input, init).then(function (res) {
+        var ct = res.headers.get("content-type") || "";
+        if (ct.indexOf("application/json") !== -1) return res;
+        return handleStatic(url, init);
+      }).catch(function () {
+        return handleStatic(url, init);
+      });
+    }
+    return origFetch.call(window, input, init);
+  };
+})();

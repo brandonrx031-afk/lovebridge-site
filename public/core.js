@@ -1,0 +1,18 @@
+/* Shared helpers for the dashboard page */
+function $(i){return document.getElementById(i)}
+var T=null,PLAN=null;try{T=localStorage.getItem("mm_token")}catch(x){}
+function api(p,o){o=o||{};o.headers=Object.assign({"Content-Type":"application/json"},T?{Authorization:"Bearer "+T}:{},o.headers||{});if(o.body&&typeof o.body!=="string")o.body=JSON.stringify(o.body);return fetch("/api"+p,o).then(function(r){return r.json().then(function(d){if(!r.ok)throw Object.assign(new Error(d.error||"Error"),{status:r.status});return d})})}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function like(id){api("/like/"+id,{method:"POST"}).then(function(d){alert(d.match?"It’s a match! 🎉":"Like sent")}).catch(function(x){alert(x.message)})}
+function rep(id){var r=prompt("Why are you reporting this profile?");if(r)api("/report/"+id,{method:"POST",body:{reason:r}}).then(function(){alert("Thanks, we’ll review it.")})}
+var PAYNAME="";fetch("/api/public").then(function(r){return r.json()}).then(function(d){PAYNAME=d.payName||""}).catch(function(){});
+var wl="https://wa.me/"+(window.CFG?CFG.whatsapp:"");
+if($("wa"))$("wa").href=wl;
+function pay(plan,amt){PLAN=plan.indexOf("Plus")==0?"plus":"premium";$("pt").textContent=plan;$("pa").textContent=amt;$("pw").href=wl+"?text="+encodeURIComponent("Hi, I’ve paid "+amt+" for "+plan+".");$("pm").textContent="";$("pn2").textContent=PAYNAME?"Your M-Pesa prompt will show the name "+PAYNAME+". This is our payment account.":"";$("pb").disabled=false;$("md").classList.add("on")}
+function poll(co,n){if(n>40){$("pm").textContent="Still waiting. If you paid, your plan will activate shortly.";$("pb").disabled=false;return}
+ api("/pay/status/"+co).then(function(d){
+  if(d.status=="paid"){$("pm").textContent="Payment received ✓ Active until "+new Date(d.user.premium_until).toLocaleDateString()+(d.receipt?" · Receipt "+d.receipt:"");$("pb").disabled=false;return}
+  if(d.status=="failed"||d.status=="expired"){$("pm").textContent="Payment was cancelled or failed"+(d.reason?" ("+d.reason+")":"")+". You have not been charged. Try again.";$("pb").disabled=false;return}
+  setTimeout(function(){poll(co,n+1)},3000)}).catch(function(){setTimeout(function(){poll(co,n+1)},3000)})}
+$("pb").onclick=function(){$("pb").disabled=true;$("pm").textContent="Sending payment request…";
+ api("/pay/mpesa",{method:"POST",body:{plan:PLAN,phone:$("ph").value}}).then(function(d){$("pm").textContent=d.message+" Waiting for confirmation…";poll(d.checkout,0)}).catch(function(x){$("pm").textContent=x.message;$("pb").disabled=false})};

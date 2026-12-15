@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="manifest" href="manifest.json">
+  <title>Dashboard – LoveBridge International</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="landing.css">
+  <link rel="stylesheet" href="member.css">
+</head>
+<body>
+  <header>
+    <div class="w">
+      <a class="logo" href="app.html"><span>♥</span> LoveBridge International</a>
+      <nav class="mn">
+        <button id="n0"></button>
+        <button id="n1"></button>
+        <button id="ns"></button>
+        <button id="nc"></button>
+        <button id="n2"></button>
+        <button id="np"></button>
+        <button id="n3"></button>
+        <button id="nl"></button>
+        <button id="lo"></button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="w" id="view"></main>
+
+  <a class="wa" id="wa" href="#" target="_blank" rel="noopener">💬 Chat on WhatsApp</a>
+
+  <div class="modal" id="md">
+    <div class="card">
+      <h2 id="pt"></h2>
+      <p class="mu">Enter your M-Pesa number and tap Pay. You will get a prompt on your phone to enter your PIN. Your plan activates automatically.</p>
+      <p class="mu" id="pn2" style="font-size:14px"></p>
+      <label>M-Pesa phone number</label>
+      <input id="ph" placeholder="07XXXXXXXX" inputmode="tel">
+      <div class="msg" id="pm"></div>
+      <p style="margin:10px 0"><b>Amount:</b> <span id="pa"></span></p>
+      <p style="margin-top:14px">
+        <button class="btn" id="pb">Pay with M-Pesa</button>
+        <a class="btn o" id="pw" target="_blank" rel="noopener" href="#">Need help? WhatsApp us</a>
+        <button class="btn o" onclick="document.getElementById('md').classList.remove('on')">Close</button>
+      </p>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="static-api.js"></script>
+  <script src="core.js"></script>
+  <script src="app2.js"></script>
+</body>
+</html>

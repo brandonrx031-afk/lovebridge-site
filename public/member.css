@@ -1,0 +1,128 @@
+#view {
+  padding: 28px 0 110px;
+  min-height: 70vh;
+}
+
+#view .in {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+#view .in.wide {
+  max-width: 1100px;
+}
+
+.mn {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.mn button {
+  background: none;
+  border: 0;
+  color: var(--mu);
+  font: 600 13px var(--font-sans);
+  padding: 7px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.16s ease, background 0.16s ease;
+}
+
+.mn button:hover {
+  color: var(--ink);
+  background: var(--bg-soft);
+}
+
+.mn button.on {
+  background: color-mix(in srgb, var(--pr) 12%, var(--card));
+  color: var(--pr);
+}
+
+.mn #lo {
+  border: 1.5px solid var(--bd);
+  margin-left: 4px;
+}
+
+.live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ok) 12%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--ok) 40%, var(--bd));
+  color: var(--ok);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.vip-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  color: #0f172a;
+  margin-bottom: 8px;
+}
+
+.cert-card {
+  background: linear-gradient(160deg, #ffffff 0%, #f1f5f9 100%);
+  color: #0f172a;
+  border: 2px solid var(--pr);
+  border-radius: 20px;
+  padding: 26px;
+  text-align: center;
+  box-shadow: var(--shadow-md);
+}
+
+.cert-card h3 {
+  font-family: var(--font-display);
+  font-size: 26px;
+  color: var(--pr-deep);
+  margin: 6px 0 8px;
+}
+
+@media (max-width: 920px) {
+  header .w {
+    height: auto;
+    min-height: 56px;
+  }
+
+  .mn {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    background: var(--card);
+    border-top: 1px solid var(--bd);
+    justify-content: flex-start;
+    gap: 2px;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    z-index: 16;
+  }
+
+  .mn::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mn button {
+    font-size: 12px;
+    padding: 8px 10px;
+  }
+
+  .wa {
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+}

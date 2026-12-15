@@ -1,0 +1,67 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0f172a"><title>LoveBridge International – Meet Singles Who Want Something Real</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="landing.css">
+</head>
+<body>
+<header><div class="w"><a class="logo" href="#"><span>♥</span> LoveBridge International</a><nav><a href="#how">How it works</a><a href="#browse">Browse</a><a href="#faq">FAQ</a><a class="btn o" href="login.html">Log in</a><a class="btn" href="#join">Join free</a></nav></div></header>
+
+<main class="w">
+<div class="hero" id="join">
+<h1>Meet singles who want something real.</h1><div><p class="mu">Create a free profile, find people by age, location and interests, and start a conversation. Verified profiles, private messaging and safety tools built in.</p><p><a class="btn" href="#browse">Browse singles</a> <a class="btn o" href="#how">How it works</a></p></div>
+<div class="card"><h2 style="font-size:22px">Create your free account</h2>
+<form id="f"><label>First name</label><input id="n" required>
+<label>I am a</label><select id="g"><option>Man</option><option>Woman</option></select>
+<label>Looking for</label><select id="sk"><option>Woman</option><option>Man</option></select>
+<label>Age</label><input id="a" type="number" min="18" max="99" value="25" required>
+<label>Email</label><input id="e" name="email" type="email" autocomplete="username" required>
+<label>Password</label><input id="p" name="password" type="password" minlength="6" autocomplete="new-password" required>
+<label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--tx);margin:12px 0"><input type="checkbox" id="ag" required style="width:auto;margin-top:3px"><span>I am 18 or older and I accept the <a href="legal.html#terms" target="_blank">Terms</a> and <a href="legal.html#privacy" target="_blank">Privacy Policy</a>.</span></label>
+<p style="margin:0 0 8px"><button class="btn" style="width:100%">Start dating</button></p>
+<div class="mu" style="font-size:12px;margin-bottom:6px">Have an account? <a href="login.html">Log in</a> <span id="who"></span></div><div class="mu" style="font-size:12px">18+ only. Please read our <a href="legal.html#rules" target="_blank">Community Rules</a>.</div><div class="msg" id="m"></div></form></div>
+</div>
+
+<section id="perks" style="padding:28px 0"><div class="g" style="margin:0"><div class="card"><b>Free to browse</b><p class="mu">Look through singles and send likes without paying.</p></div><div class="card"><b>Verified profiles</b><p class="mu">Members confirm their email and can add a selfie check.</p></div><div class="card"><b>Safer private chat</b><p class="mu">Block, report and scam warnings in every conversation.</p></div></div></section>
+<section id="how"><h2>How it works</h2><p class="mu">Get started in three steps.</p><div class="g"><div class="card"><div class="num">1</div><b>Create a profile</b><p class="mu">Sign up in under a minute and add a photo.</p></div><div class="card"><div class="num">2</div><b>Browse singles</b><p class="mu">Search by age, location and interests, then send a like.</p></div><div class="card"><div class="num">3</div><b>Start talking</b><p class="mu">Message your matches and take it from there.</p></div></div><p style="margin-top:22px"><a class="btn" href="#join">Create your profile</a></p></section>
+
+<section id="features"><h2>Everything you need</h2><div class="g">
+<div class="card"><b>Search &amp; filters</b><p class="mu">Filter by age and country, or show verified and online members only.</p></div>
+<div class="card"><b>Private chat</b><p class="mu">One-to-one messaging that updates live, with typing signals.</p></div>
+<div class="card"><b>Likes &amp; favourites</b><p class="mu">Show interest and save profiles.</p></div>
+<div class="card"><b>Profile verification</b><p class="mu">Photo checks to keep fakes out.</p></div>
+<div class="card"><b>Invite &amp; earn</b><p class="mu">Get free days when friends join with your code.</p></div>
+<div class="card"><b>Block &amp; report</b><p class="mu">Instant tools and fast moderation.</p></div></div></section>
+
+<section id="browse"><h2>Browse singles</h2><p class="mu">Sample profiles shown for demonstration only.</p>
+<div class="bar"><select id="fg"><option value="">Everyone</option><option>Man</option><option>Woman</option></select><select id="fc"><option value="">Any country</option><option>Kenya</option><option>Ghana</option><option>Nigeria</option><option>Uganda</option></select></div>
+<div class="g" id="pl"></div></section>
+
+<section id="faq"><h2>FAQ</h2>
+<details><summary>Is it free to join?</summary><p class="mu">Yes. Creating a profile and browsing is free.</p></details>
+<details><summary>How do I stay safe?</summary><p class="mu">Never send money to someone you haven’t met, keep chats on the platform at first, and report anything suspicious.</p></details>
+<details><summary>How do I upgrade my plan?</summary><p class="mu">Log in to your member dashboard and open Pricing to choose a plan and pay with M-Pesa, or message us on WhatsApp.</p></details></section>
+</main>
+
+<footer><div class="w"><div class="g" style="margin:0 0 22px"><div><b style="color:#fff">LoveBridge International</b><p style="margin:6px 0">Meet singles who want something real. 18+ only.</p></div><div><b style="color:#fff">Information</b><br><a href="legal.html#rules">Community Rules</a><br><a href="legal.html#rules">Dating safety</a><br><a href="#" id="fw">Contact us on WhatsApp</a></div><div><b style="color:#fff">Legal</b><br><a href="legal.html#terms">Terms of Use</a><br><a href="legal.html#privacy">Privacy Policy</a><br><a href="legal.html#refunds">Refund Policy</a></div></div>© 2026 LoveBridge International</div></footer>
+<a class="wa" id="wa" href="#" target="_blank" rel="noopener">💬 Chat on WhatsApp</a>
+
+<script src="config.js"></script>
+<script src="static-api.js"></script>
+<script>
+var P=[["Amina",27,"Woman","Kenya","Nairobi","#111",["Travel","Music","Cooking"],1],["Kwame",31,"Man","Ghana","Accra","#555",["Football","Faith","Business"],1],["Zawadi",24,"Woman","Kenya","Kisumu","#888",["Dancing","Movies"],0],["Chidi",29,"Man","Nigeria","Lagos","#333",["Tech","Gym","Travel"],1],["Naledi",26,"Woman","Uganda","Kampala","#666",["Art","Hiking","Reading"],1],["Otieno",33,"Man","Kenya","Homa Bay","#222",["Fishing","Family","Music"],0]];
+var wl="https://wa.me/"+CFG.whatsapp;
+function $(i){return document.getElementById(i)}
+function render(){var g=$("fg").value,c=$("fc").value;$("pl").innerHTML=P.filter(function(p){return(!g||p[2]==g)&&(!c||p[3]==c)}).map(function(p){return '<div class="card"><div class="av" style="background:'+p[5]+'">'+p[0][0]+'</div><b>'+p[0]+', '+p[1]+'</b> '+(p[7]?'<span class="ver">✓ Verified</span>':'')+'<div class="mu" style="font-size:14px">'+p[4]+', '+p[3]+'</div><div>'+p[6].map(function(t){return '<span class="tag">'+t+'</span>'}).join('')+'</div><p style="margin:10px 0 0"><a class="btn o" style="padding:7px 14px;font-size:14px" href="#join">Say hi</a></p></div>'}).join('')||'<p class="mu">No matches yet.</p>'}
+$("fg").onchange=$("fc").onchange=render;render();
+$("wa").href=wl;$("fw").href=wl;$("fw").target="_blank";
+$("f").onsubmit=function(ev){ev.preventDefault();try{localStorage.setItem("mm_demo_user",JSON.stringify({name:$("n").value}))}catch(x){}$("m").textContent="Welcome, "+$("n").value+"! (Demo: connect a backend to save real accounts.)"}
+</script>
+<script src="landing.js"></script>
+
+</body>
+</html>
