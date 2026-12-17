@@ -150,6 +150,12 @@ function isBoosted(u) {
   return Boolean(u.boost_until && Date.parse(u.boost_until) > Date.now());
 }
 
+function normalizeWhatsAppPhone(raw) {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (/^0[17]\d{8}$/.test(digits)) return '254' + digits.slice(1);
+  return digits;
+}
+
 function sanitizeUser(u) {
   return {
     id: u.id,
@@ -270,9 +276,14 @@ app.get('/api/public', (req, res) => {
 
 // ---- Auth Routes ----
 app.post('/api/register', async (req, res) => {
-  const { name, gender, seeking, age, country, city, email, password, agree, ref } = req.body || {};
+  const { name, gender, seeking, age, country, city, email, phone, password, agree, ref } = req.body || {};
   if (!name || !email || !password) {
     return res.status(400).json({ error: 'Name, email and password are required.' });
+  }
+  const rawPhone = String(phone || '').trim();
+  const waPhone = normalizeWhatsAppPhone(rawPhone);
+  if (waPhone.length < 9) {
+    return res.status(400).json({ error: 'Please enter a valid phone / WhatsApp number.' });
   }
   if (Number(age) < 18) {
     return res.status(400).json({ error: 'You must be 18 or older to join.' });
@@ -302,6 +313,8 @@ app.post('/api/register', async (req, res) => {
     country: country || 'Kenya',
     city: city || '',
     email: normalizedEmail,
+    phone: rawPhone,
+    whatsappPhone: waPhone,
     passwordHash,
     bio: '',
     interests: [],
@@ -668,12 +681,12 @@ app.post('/api/messages/:id', auth, async (req, res) => {
   if (!body) return res.status(400).json({ error: 'Message cannot be empty.' });
 
   const state = req.state;
-  if (!isPremium(req.user)) {
-    const dayAgo = Date.now() - 86400000;
-    const sentToday = state.messages.filter((m) => m.fromu === req.uid && Date.parse(m.ts) >= dayAgo).length;
-    if (sentToday >= 3) {
-      return res.status(402).json({ error: 'Free members can send 3 messages a day. Upgrade to Plus for unlimited chat.' });
-    }
+  const dayAgo = Date.now() - 86400000;
+  const sentToday = state.messages.filter((m) => m.fromu === req.uid && Date.parse(m.ts) >= dayAgo).length;
+  const premium = isPremium(req.user);
+
+  if (!premium && sentToday >= 3) {
+    return res.status(402).json({ error: 'You have reached your 3 free messages. Upgrade to Plus or Premium to continue messaging.' });
   }
 
   const flag = /\b(mpesa|m-pesa|send money|till|paybill|airtime|loan|invest)\b|07\d{8}/i.test(body);
@@ -688,7 +701,6 @@ app.post('/api/messages/:id', auth, async (req, res) => {
   state.messages.push(msg);
 
   if (flag) {
-    const dayAgo = Date.now() - 86400000;
     const recentFlagged = state.messages.filter((m) => m.fromu === req.uid && m.flag && Date.parse(m.ts) >= dayAgo).length;
     if (recentFlagged >= 3) {
       state.reports.push({
@@ -703,7 +715,14 @@ app.post('/api/messages/:id', auth, async (req, res) => {
 
   await saveState(state);
   sendEvent(otherId, 'msg', { from: req.uid, name: req.user.name, body, flag });
-  res.json({ ok: true, message: msg });
+  const newCount = sentToday + 1;
+  res.json({
+    ok: true,
+    message: msg,
+    premium,
+    remaining: premium ? null : Math.max(0, 3 - newCount),
+    limitReached: !premium && newCount >= 3
+  });
 });
 
 app.post('/api/typing/:id', auth, (req, res) => {
@@ -1065,6 +1084,31 @@ app.get('/api/admin/stats', requireAdmin, async (req, res) => {
   });
 });
 
+app.get('/api/admin/members', requireAdmin, async (req, res) => {
+  const state = await getState();
+  const list = [...(state.users || [])]
+    .filter((u) => !u.isSugarMummy)
+    .reverse()
+    .map((u) => ({
+      id: u.id,
+      name: u.name,
+      age: u.age,
+      gender: u.gender,
+      seeking: u.seeking,
+      country: u.country,
+      city: u.city,
+      email: u.email,
+      phone: u.phone || '',
+      whatsappPhone: u.whatsappPhone || normalizeWhatsAppPhone(u.phone || ''),
+      verified: Boolean(u.verified),
+      banned: Boolean(u.banned),
+      premium: isPremium(u),
+      online: isUserOnline(u),
+      createdAt: u.createdAt
+    }));
+  res.json(list);
+});
+
 app.get('/api/admin/reports', requireAdmin, async (req, res) => {
   const state = await getState();
   res.json(state.reports || []);
@@ -1171,7 +1215,16 @@ app.get('/api/admin/connections', requireAdmin, async (req, res) => {
     }
   }
   res.json({
-    members: state.users.filter((u) => !u.banned).map((u) => ({ id: u.id, name: u.name, email: u.email, city: u.city, country: u.country, online: isUserOnline(u) })),
+    members: state.users.filter((u) => !u.banned).map((u) => ({
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      phone: u.phone || '',
+      whatsappPhone: u.whatsappPhone || normalizeWhatsAppPhone(u.phone || ''),
+      city: u.city,
+      country: u.country,
+      online: isUserOnline(u)
+    })),
     matches,
     confessions: state.confessions || [],
     certificates: state.certificates || []

@@ -3,7 +3,8 @@ function $(i){return document.getElementById(i)}
 var T=null,PLAN=null;try{T=localStorage.getItem("mm_token")}catch(x){}
 function api(p,o){o=o||{};try{T=localStorage.getItem("mm_token")||T}catch(x){}o.headers=Object.assign({"Content-Type":"application/json"},T?{Authorization:"Bearer "+T}:{},o.headers||{});if(o.body&&typeof o.body!=="string")o.body=JSON.stringify(o.body);return fetch("/api"+p,o).then(function(r){return r.text().then(function(txt){var d={};try{d=JSON.parse(txt)}catch(_){d={error:txt||("HTTP "+r.status)}}if(!r.ok)throw Object.assign(new Error(d.error||"Error"),{status:r.status});return d})})}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
-function like(id){api("/like/"+id,{method:"POST"}).then(function(d){alert(d.match?"It’s a match! 🎉":"Like sent")}).catch(function(x){alert(x.message)})}
+function waBusinessUrl(text){var n=(window.CFG&&CFG.whatsapp)?CFG.whatsapp:"";return"https://wa.me/"+n+(text?"?text="+encodeURIComponent(text):"")}
+function like(id,name){api("/like/"+id,{method:"POST"}).then(function(d){if(typeof chat==="function"&&name){chat(id,name);if(typeof toast==="function")toast(d.match?"It’s a match! 🎉 Send a message below.":"Liked ♥ Send a message directly to WhatsApp Business.")}else{alert(d.match?"It’s a match! 🎉":"Like sent")}}).catch(function(x){alert(x.message)})}
 function rep(id){var r=prompt("Why are you reporting this profile?");if(r)api("/report/"+id,{method:"POST",body:{reason:r}}).then(function(){alert("Thanks, we’ll review it.")})}
 var PAYNAME="";fetch("/api/public").then(function(r){return r.json()}).then(function(d){PAYNAME=d.payName||""}).catch(function(){});
 var wl="https://wa.me/"+(window.CFG?CFG.whatsapp:"");

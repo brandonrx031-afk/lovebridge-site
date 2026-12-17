@@ -13,6 +13,21 @@
     { id: "demo_6", name: "Otieno", age: 33, gender: "Man", country: "Kenya", city: "Homa Bay", color: "#222826", interests: ["Fishing", "Family", "Music"], verified: false, bio: "Calm, family-oriented, and ready for something lasting.", isDemo: true }
   ];
 
+  function normalizeWaPhone(raw) {
+    var d = String(raw || "").replace(/\D/g, "");
+    if (/^0[17]\d{8}$/.test(d)) return "254" + d.slice(1);
+    return d;
+  }
+
+  function safeUser(u) {
+    if (!u) return u;
+    var copy = Object.assign({}, u);
+    delete copy.phone;
+    delete copy.whatsappPhone;
+    delete copy.password;
+    return copy;
+  }
+
   function loadStore() {
     try {
       var raw = localStorage.getItem(STORE_KEY);
@@ -76,18 +91,21 @@
     }
     if (p === "/api/register" && method === "POST") {
       if (!body.name || !body.email || !body.password) return jsonRes({ error: "Name, email and password are required." }, 400);
+      var rawPhone = String(body.phone || "").trim();
+      var waPhone = normalizeWaPhone(rawPhone);
+      if (waPhone.length < 9) return jsonRes({ error: "Please enter a valid phone / WhatsApp number." }, 400);
       var em = String(body.email).trim().toLowerCase();
       if (st.users.some(function (u) { return u.email === em; })) return jsonRes({ error: "An account with that email already exists." }, 409);
       var user = {
         id: st.nextId++, name: body.name, age: Number(body.age) || 25, gender: body.gender || "Woman",
         seeking: body.seeking || "Man", country: body.country || "Kenya", city: body.city || "",
-        email: em, password: body.password, bio: "", interests: [], photos: [],
+        email: em, phone: rawPhone, whatsappPhone: waPhone, password: body.password, bio: "", interests: [], photos: [],
         verified: false, email_ok: true, online: true, ref_code: "LBI" + (st.nextId - 1),
         createdAt: new Date().toISOString()
       };
       st.users.push(user);
       saveStore(st);
-      return jsonRes({ token: "static_" + user.id, user: user }, 201);
+      return jsonRes({ token: "static_" + user.id, user: safeUser(user) }, 201);
     }
     if (p === "/api/login" && method === "POST") {
       var lem = String(body.email || "").trim().toLowerCase();
@@ -95,12 +113,21 @@
       if (!found) return jsonRes({ error: "Invalid email or password." }, 401);
       found.online = true;
       saveStore(st);
-      return jsonRes({ token: "static_" + found.id, user: found });
+      return jsonRes({ token: "static_" + found.id, user: safeUser(found) });
     }
     if (p === "/api/resend-confirmation" && method === "POST") return jsonRes({ ok: true });
     if (p === "/api/forgot" && method === "POST") return jsonRes({ ok: true });
 
     if (p.indexOf("/api/admin/") === 0) {
+      if (p === "/api/admin/stats") {
+        var paid = st.payments.filter(function (x) { return x.status === "paid"; });
+        return jsonRes({ users: st.users.length, storage: "local-browser", paid: { c: paid.length, t: paid.reduce(function (s, x) { return s + Number(x.amount || 0); }, 0) } });
+      }
+      if (p === "/api/admin/members") {
+        return jsonRes(st.users.filter(function (u) { return !u.isSugarMummy; }).slice().reverse().map(function (u) {
+          return Object.assign({}, u, { whatsappPhone: u.whatsappPhone || normalizeWaPhone(u.phone || "") });
+        }));
+      }
       if (p === "/api/admin/connections") {
         return jsonRes({ members: st.users, matches: [], confessions: st.confessions, certificates: st.certificates });
       }
@@ -130,11 +157,11 @@
 
     if (!me) return jsonRes({ error: "Please log in" }, 401);
 
-    if (p === "/api/me" && method === "GET") return jsonRes(me);
-    if (p === "/api/me" && method === "PUT") { Object.assign(me, body); saveStore(st); return jsonRes(me); }
+    if (p === "/api/me" && method === "GET") return jsonRes(safeUser(me));
+    if (p === "/api/me" && method === "PUT") { Object.assign(me, body); saveStore(st); return jsonRes(safeUser(me)); }
     if (p === "/api/dashboard") {
       return jsonRes({
-        user: me,
+        user: safeUser(me),
         likes: st.likes.filter(function (l) { return l.to === me.id; }).length,
         matches: 0,
         msgs: st.messages.filter(function (m) { return m.fromu === me.id || m.tou === me.id; }).length,
@@ -148,17 +175,17 @@
     }
     if (p === "/api/live-members") {
       var g = qs.get("gender") || "", c = qs.get("country") || "", o = qs.get("online") === "1";
-      var members = st.users.map(function (u) { return Object.assign({}, u, { isMe: u.id === me.id, score: 86 }); })
+      var members = st.users.map(function (u) { return Object.assign({}, safeUser(u), { isMe: u.id === me.id, score: 86 }); })
         .filter(function (u) { return (!g || u.gender === g) && (!c || u.country === c) && (!o || u.online); });
       var demos = DEMO_PROFILES.filter(function (d) { return (!g || d.gender === g) && (!c || d.country === c) && !o; });
       return jsonRes({ onlineCount: st.users.filter(function (u) { return u.online; }).length, totalJoined: st.users.length, members: members, demoProfiles: demos });
     }
     if (p === "/api/browse") {
-      return jsonRes(st.users.filter(function (u) { return u.id !== me.id; }).map(function (u) { return Object.assign({}, u, { score: 85 }); }));
+      return jsonRes(st.users.filter(function (u) { return u.id !== me.id; }).map(function (u) { return Object.assign({}, safeUser(u), { score: 85 }); }));
     }
     if (p === "/api/sugarmummies") {
       var sc = qs.get("country") || "", so = qs.get("online") === "1";
-      return jsonRes(st.users.filter(function (u) { return u.isSugarMummy && (!sc || u.country === sc) && (!so || u.online); }));
+      return jsonRes(st.users.filter(function (u) { return u.isSugarMummy && (!sc || u.country === sc) && (!so || u.online); }).map(safeUser));
     }
     if (p === "/api/confessions" && method === "GET") return jsonRes(st.confessions);
     if (p === "/api/confessions" && method === "POST") {
@@ -180,9 +207,16 @@
     if (p.indexOf("/api/messages/") === 0) {
       var oid = Number(p.split("/").pop());
       if (method === "POST") {
+        var dayAgo = Date.now() - 86400000;
+        var sentToday = st.messages.filter(function (m) { return m.fromu === me.id && Date.parse(m.ts) >= dayAgo; }).length;
+        var isPrem = Boolean(me.premium_until && Date.parse(me.premium_until) > Date.now());
+        if (!isPrem && sentToday >= 3) {
+          return jsonRes({ error: "You have reached your 3 free messages. Upgrade to Plus or Premium to continue messaging." }, 402);
+        }
         st.messages.push({ id: Date.now(), fromu: me.id, tou: oid, body: body.body, ts: new Date().toISOString() });
         saveStore(st);
-        return jsonRes({ ok: true });
+        var nextCount = sentToday + 1;
+        return jsonRes({ ok: true, premium: isPrem, remaining: isPrem ? null : Math.max(0, 3 - nextCount), limitReached: !isPrem && nextCount >= 3 });
       }
       return jsonRes(st.messages.filter(function (m) { return (m.fromu === me.id && m.tou === oid) || (m.fromu === oid && m.tou === me.id); }));
     }

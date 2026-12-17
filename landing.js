@@ -62,6 +62,7 @@
           country: "Kenya",
           city: "",
           email: $("e").value,
+          phone: $("phn") ? $("phn").value.trim() : "",
           password: $("p").value,
           agree: $("ag").checked,
           ref: new URLSearchParams(location.search).get("ref")
