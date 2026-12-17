@@ -90,17 +90,25 @@
       return jsonRes({ brand: "LoveBridge International", payName: (window.CFG && CFG.payName) || "LoveBridge International" });
     }
     if (p === "/api/register" && method === "POST") {
-      if (!body.name || !body.email || !body.password) return jsonRes({ error: "Name, email and password are required." }, 400);
+      var isWaMode = body.signupMode === "whatsapp";
+      if (!body.name || !body.password || (!isWaMode && !body.email)) return jsonRes({ error: "Name, email/WhatsApp and password are required." }, 400);
       var rawPhone = String(body.phone || "").trim();
       var waPhone = normalizeWaPhone(rawPhone);
       if (waPhone.length < 9) return jsonRes({ error: "Please enter a valid phone / WhatsApp number." }, 400);
-      var em = String(body.email).trim().toLowerCase();
+      var em = body.email ? String(body.email).trim().toLowerCase() : ("wa_" + waPhone + "@whatsapp.lovebridge.local");
       if (st.users.some(function (u) { return u.email === em; })) return jsonRes({ error: "An account with that email already exists." }, 409);
+      if (isWaMode && st.users.some(function (u) { return (u.whatsappPhone || normalizeWaPhone(u.phone)) === waPhone; })) {
+        return jsonRes({ error: "An account with that WhatsApp number already exists." }, 409);
+      }
+      var newId = st.nextId++;
+      var previews = Array.isArray(body.photos) ? body.photos.slice(0, 2) : [];
       var user = {
-        id: st.nextId++, name: body.name, age: Number(body.age) || 25, gender: body.gender || "Woman",
+        id: newId, name: body.name, age: Number(body.age) || 25, gender: body.gender || "Woman",
         seeking: body.seeking || "Man", country: body.country || "Kenya", city: body.city || "",
-        email: em, phone: rawPhone, whatsappPhone: waPhone, password: body.password, bio: "", interests: [], photos: [],
-        verified: false, email_ok: true, online: true, ref_code: "LBI" + (st.nextId - 1),
+        email: em, phone: rawPhone, whatsappPhone: waPhone, password: body.password, bio: "", interests: [],
+        photos: previews.map(function (_, i) { return newId * 10 + i; }),
+        photoPreviews: previews,
+        verified: false, email_ok: true, online: true, ref_code: "LBI" + newId,
         createdAt: new Date().toISOString()
       };
       st.users.push(user);
@@ -108,9 +116,13 @@
       return jsonRes({ token: "static_" + user.id, user: safeUser(user) }, 201);
     }
     if (p === "/api/login" && method === "POST") {
-      var lem = String(body.email || "").trim().toLowerCase();
-      var found = st.users.find(function (u) { return u.email === lem && u.password === body.password; });
-      if (!found) return jsonRes({ error: "Invalid email or password." }, 401);
+      var rawId = String(body.identifier || body.email || "").trim();
+      var lem = rawId.toLowerCase();
+      var lph = normalizeWaPhone(rawId);
+      var found = st.users.find(function (u) {
+        return (u.email === lem || (lph.length >= 9 && (u.whatsappPhone || normalizeWaPhone(u.phone)) === lph)) && u.password === body.password;
+      });
+      if (!found) return jsonRes({ error: "Invalid login details." }, 401);
       found.online = true;
       saveStore(st);
       return jsonRes({ token: "static_" + found.id, user: safeUser(found) });
@@ -204,12 +216,23 @@
       return jsonRes({ ok: true, match: false });
     }
     if (p === "/api/inbox") return jsonRes([]);
+    if (p.indexOf("/api/unlock-whatsapp/") === 0) {
+      var uidTarget = Number(p.split("/").pop());
+      var isPremU = Boolean(me.premium_until && Date.parse(me.premium_until) > Date.now());
+      if (!isPremU) return jsonRes({ error: "Upgrade to Plus or Premium to unlock WhatsApp numbers." }, 402);
+      var likedU = st.likes.some(function (l) { return l.from === me.id && l.to === uidTarget; });
+      if (!likedU) return jsonRes({ error: "Like this profile first to unlock their WhatsApp number." }, 400);
+      var tgt = st.users.find(function (u) { return u.id === uidTarget; });
+      var tWa = tgt ? (tgt.whatsappPhone || normalizeWaPhone(tgt.phone || "")) : "";
+      if (!tWa) return jsonRes({ error: "This member has not added a WhatsApp number yet." }, 404);
+      return jsonRes({ name: tgt.name, phone: tgt.phone || ("+" + tWa), whatsappPhone: tWa, waUrl: "https://wa.me/" + tWa });
+    }
     if (p.indexOf("/api/messages/") === 0) {
       var oid = Number(p.split("/").pop());
+      var dayAgo = Date.now() - 86400000;
+      var sentToday = st.messages.filter(function (m) { return m.fromu === me.id && Date.parse(m.ts) >= dayAgo; }).length;
+      var isPrem = Boolean(me.premium_until && Date.parse(me.premium_until) > Date.now());
       if (method === "POST") {
-        var dayAgo = Date.now() - 86400000;
-        var sentToday = st.messages.filter(function (m) { return m.fromu === me.id && Date.parse(m.ts) >= dayAgo; }).length;
-        var isPrem = Boolean(me.premium_until && Date.parse(me.premium_until) > Date.now());
         if (!isPrem && sentToday >= 3) {
           return jsonRes({ error: "You have reached your 3 free messages. Upgrade to Plus or Premium to continue messaging." }, 402);
         }
@@ -218,7 +241,17 @@
         var nextCount = sentToday + 1;
         return jsonRes({ ok: true, premium: isPrem, remaining: isPrem ? null : Math.max(0, 3 - nextCount), limitReached: !isPrem && nextCount >= 3 });
       }
-      return jsonRes(st.messages.filter(function (m) { return (m.fromu === me.id && m.tou === oid) || (m.fromu === oid && m.tou === me.id); }));
+      var msgList = st.messages.filter(function (m) { return (m.fromu === me.id && m.tou === oid) || (m.fromu === oid && m.tou === me.id); });
+      var likedM = st.likes.some(function (l) { return l.from === me.id && l.to === oid; });
+      var tgtM = st.users.find(function (u) { return u.id === oid; });
+      var tWaM = tgtM ? (tgtM.whatsappPhone || normalizeWaPhone(tgtM.phone || "")) : "";
+      return jsonRes({
+        messages: msgList,
+        premium: isPrem,
+        remaining: isPrem ? null : Math.max(0, 3 - sentToday),
+        liked: likedM,
+        unlockedWhatsapp: (isPrem && likedM && tWaM) ? { phone: tgtM.phone || ("+" + tWaM), whatsappPhone: tWaM, waUrl: "https://wa.me/" + tWaM } : null
+      });
     }
     if (p === "/api/pay/mpesa" && method === "POST") {
       var chk = "CHK_" + Date.now();

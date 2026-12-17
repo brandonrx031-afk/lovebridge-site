@@ -445,6 +445,74 @@ select:focus {
   font-size: 14px;
 }
 
+.msg.err {
+  color: #e11d48;
+}
+
+.mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 10px 0 6px;
+}
+
+.mode-tabs button {
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1.5px solid var(--bd);
+  background: var(--bg);
+  color: var(--mu);
+  font: 600 13px/1.2 var(--font-sans);
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.mode-tabs button.on {
+  border-color: var(--pr);
+  background: color-mix(in srgb, var(--pr) 10%, #fff);
+  color: var(--pr-deep);
+}
+
+.photo-pick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 6px 0 4px;
+}
+
+.photo-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 92px;
+  margin: 0;
+  border: 1.5px dashed color-mix(in srgb, var(--pr) 45%, var(--bd));
+  border-radius: 12px;
+  background: var(--bg);
+  background-size: cover;
+  background-position: center;
+  color: var(--mu);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  overflow: hidden;
+  padding: 8px;
+}
+
+.photo-slot.has {
+  border-style: solid;
+  border-color: var(--ok);
+  color: #fff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
+.photo-slot input {
+  display: none;
+}
+
 /* Browse Profiles */
 .bar {
   display: flex;

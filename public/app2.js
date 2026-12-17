@@ -67,7 +67,10 @@ function loadLiveMembers(){
    $("livePl").innerHTML=d.members.map(function(p){
     var init=esc((p.name||"M")[0]).toUpperCase();
     var bg=p.isSugarMummy?"#5c1324":p.online?"#1d4e3a":"#2b1820";
-    return '<div class="card"><div class="av" style="background:'+bg+'">'+init+'</div><b>'+esc(p.name)+', '+p.age+'</b> '+(p.online?'<span class="ver">🟢 Online</span>':'<span class="mu" style="font-size:12px">Offline</span>')+(p.verified?' <span class="ver">✓ Verified</span>':'')+'<div class="mu" style="font-size:14px">'+esc((p.city?p.city+", ":"")+p.country)+(p.isMe?" · <b>You</b>":"")+'</div>'+(p.bio?'<p class="mu" style="font-size:13px;margin:6px 0">'+esc(p.bio)+'</p>':"")+'<div>'+(p.interests||[]).map(function(tg){return'<span class="tag">'+esc(tg)+'</span>'}).join("")+'</div>'+(p.isMe?"":'<p style="margin:12px 0 0;display:flex;gap:8px;flex-wrap:wrap"><button class="btn o" style="padding:7px 14px;font-size:13px" onclick="like('+p.id+',\''+esc(p.name).replace(/[^a-zA-Z0-9 ]/g,"")+'\')">♥ '+t("like")+'</button><button class="btn" style="padding:7px 14px;font-size:13px" onclick="chat('+p.id+',\''+esc(p.name).replace(/[^a-zA-Z0-9 ]/g,"")+'\')">💬 '+t("message")+'</button></p>')+'</div>';
+    var ph0=photoUrl(p,0);
+    var avStyle=ph0?'background-image:url('+ph0+');background-size:cover;background-position:center;color:transparent':'background:'+bg;
+    var safeName=esc(p.name).replace(/[^a-zA-Z0-9 ]/g,"");
+    return '<div class="card"><div class="av" style="'+avStyle+'">'+init+'</div><b>'+esc(p.name)+', '+p.age+'</b> '+(p.online?'<span class="ver">🟢 Online</span>':'<span class="mu" style="font-size:12px">Offline</span>')+(p.verified?' <span class="ver">✓ Verified</span>':'')+'<div class="mu" style="font-size:14px">'+esc((p.city?p.city+", ":"")+p.country)+(p.isMe?" · <b>You</b>":"")+'</div>'+(p.bio?'<p class="mu" style="font-size:13px;margin:6px 0">'+esc(p.bio)+'</p>':"")+'<div>'+(p.interests||[]).map(function(tg){return'<span class="tag">'+esc(tg)+'</span>'}).join("")+'</div>'+(p.isMe?"":'<p style="margin:12px 0 0;display:flex;gap:8px;flex-wrap:wrap"><button class="btn o" style="padding:7px 14px;font-size:13px" onclick="like('+p.id+',\''+safeName+'\').then(function(){chat('+p.id+',\''+safeName+'\')})">♥ '+t("like")+'</button><button class="btn" style="padding:7px 14px;font-size:13px" onclick="chat('+p.id+',\''+safeName+'\')">💬 '+t("message")+'</button></p>')+'</div>';
    }).join("")||'<p class="mu">No members match those filters yet.</p>';
   }
   if($("demoPl")){
@@ -92,7 +95,8 @@ function browseView(){
 function swipe(){var p=panel('<h2>'+t("discover")+'</h2><div class="row" style="justify-content:flex-start"><button class="btn o" id="bkB" style="padding:7px 14px;font-size:13px">← Back to Browse grid</button><label><input type="checkbox" id="fv"> '+t("vOnly")+'</label><label><input type="checkbox" id="fo"> '+t("online")+'</label></div><div id="sk"></div>');$("bkB").onclick=browseView;$("fv").onchange=$("fo").onchange=ld;ld()}
 function ld(){api("/browse?verified="+($("fv").checked?1:0)+"&online="+($("fo").checked?1:0)).then(function(L){SW=L;card()}).catch(function(x){if(x.status==402){$("fv").checked=false;$("fo").checked=false;ld()}else $("sk").textContent=x.message})}
 function card(){var p=SW[0],k=$("sk");if(!p){k.innerHTML='<p class="mu">'+t("none")+'</p>';return}
- k.innerHTML='<div class="sc" id="c" style="background-color:#7b1e34;'+(p.photos[0]?"background-image:url(/api/photo/"+p.photos[0]+")":"")+'"><div><b style="font-size:22px">'+esc(p.name)+", "+p.age+(p.verified?" ✅":"")+(p.boosted?" 🚀":"")+'</b><br>'+esc(p.city||"")+", "+esc(p.country||"")+" · "+p.score+'% match'+(p.online?" 🟢":"")+'<br><small>'+esc(p.bio||"")+'</small></div></div><div class="row"><button class="btn o" id="bp">✕ '+t("pass")+'</button><button class="btn" id="bl">♥ '+t("like")+'</button><button class="btn o" id="bm">💬 '+t("message")+'</button></div>';
+ var ph0=photoUrl(p,0);
+ k.innerHTML='<div class="sc" id="c" style="background-color:#7b1e34;'+(ph0?"background-image:url("+ph0+")":"")+'"><div><b style="font-size:22px">'+esc(p.name)+", "+p.age+(p.verified?" ✅":"")+(p.boosted?" 🚀":"")+'</b><br>'+esc(p.city||"")+", "+esc(p.country||"")+" · "+p.score+'% match'+(p.online?" 🟢":"")+'<br><small>'+esc(p.bio||"")+'</small></div></div><div class="row"><button class="btn o" id="bp">✕ '+t("pass")+'</button><button class="btn" id="bl">♥ '+t("like")+'</button><button class="btn o" id="bm">💬 '+t("message")+'</button></div>';
  var c=$("c"),x0=0;c.ontouchstart=function(e){x0=e.touches[0].clientX};c.ontouchend=function(e){var dx=e.changedTouches[0].clientX-x0;if(dx>80)go(1);else if(dx<-80)go(0)};
  $("bp").onclick=function(){go(0)};$("bl").onclick=function(){go(1)};$("bm").onclick=function(){chat(p.id,p.name)}}
 function go(l){var p=SW.shift();if(l)api("/like/"+p.id,{method:"POST"}).then(function(d){if(d.match)toast(t("match"))}).catch(function(x){toast(x.message)});card()}
@@ -102,7 +106,7 @@ function loadSugarMummies(){
  var c=$("smCountry")?$("smCountry").value:"",o=$("smOnline")&&$("smOnline").checked?1:0;
  api("/sugarmummies?country="+encodeURIComponent(c)+"&online="+o).then(function(L){
   $("smGrid").innerHTML=L.map(function(p){
-   return '<div class="card"><span class="vip-badge">👑 '+esc(p.vipTier||"VIP Patron")+'</span><div class="av" style="background:linear-gradient(145deg,#3a1521,#7b1e34)">'+esc(p.name[0])+'</div><b>'+esc(p.name)+', '+p.age+'</b> '+(p.online?'<span class="ver">🟢 Online</span>':'<span class="mu" style="font-size:12px">Away</span>')+(p.verified?' <span class="ver">✓ Verified</span>':'')+'<div class="mu" style="font-size:14px">'+esc(p.city+', '+p.country)+'</div><p class="mu" style="font-size:14px;margin:8px 0">'+esc(p.bio)+'</p><div><span class="tag">✨ '+esc(p.allowanceNote||"VIP Support")+'</span>'+(p.interests||[]).map(function(tg){return'<span class="tag">'+esc(tg)+'</span>'}).join("")+'</div><p style="margin:14px 0 0;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" style="padding:8px 16px;font-size:13px" onclick="like('+p.id+',\''+esc(p.name).replace(/[^a-zA-Z0-9 ]/g,"")+'\')">♥ Connect</button><button class="btn o" style="padding:8px 16px;font-size:13px" onclick="chat('+p.id+',\''+esc(p.name).replace(/[\'\\]/g,"")+'\')">💬 Message</button></p></div>';
+   return '<div class="card"><span class="vip-badge">👑 '+esc(p.vipTier||"VIP Patron")+'</span><div class="av" style="'+(photoUrl(p,0)?'background-image:url('+photoUrl(p,0)+');background-size:cover;background-position:center;color:transparent':'background:linear-gradient(145deg,#3a1521,#7b1e34)')+'">'+esc(p.name[0])+'</div><b>'+esc(p.name)+', '+p.age+'</b> '+(p.online?'<span class="ver">🟢 Online</span>':'<span class="mu" style="font-size:12px">Away</span>')+(p.verified?' <span class="ver">✓ Verified</span>':'')+'<div class="mu" style="font-size:14px">'+esc(p.city+', '+p.country)+'</div><p class="mu" style="font-size:14px;margin:8px 0">'+esc(p.bio)+'</p><div><span class="tag">✨ '+esc(p.allowanceNote||"VIP Support")+'</span>'+(p.interests||[]).map(function(tg){return'<span class="tag">'+esc(tg)+'</span>'}).join("")+'</div><p style="margin:14px 0 0;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" style="padding:8px 16px;font-size:13px" onclick="like('+p.id+',\''+esc(p.name).replace(/[^a-zA-Z0-9 ]/g,"")+'\').then(function(){chat('+p.id+',\''+esc(p.name).replace(/[^a-zA-Z0-9 ]/g,"")+'\')})">♥ Connect</button><button class="btn o" style="padding:8px 16px;font-size:13px" onclick="chat('+p.id+',\''+esc(p.name).replace(/[^a-zA-Z0-9 ]/g,"")+'\')">💬 Message</button></p></div>';
   }).join("")||'<p class="mu">No Sugar Mummy profiles match those filters right now.</p>';
  }).catch(function(x){$("smGrid").innerHTML='<p class="mu">'+esc(x.message)+'</p>'});
 }
@@ -149,19 +153,33 @@ function confessions(){
 // ---- Inbox & live chat ----
 function inbox(){var p=panel('<h2>'+t("inbox")+'</h2><div id="il"></div>');api("/inbox").then(function(L){$("il").innerHTML=L.map(function(c){return'<div class="card" style="margin:8px 0;cursor:pointer" data-i="'+c.id+'" data-n="'+esc(c.name)+'"><b>'+esc(c.name)+'</b><br><span class="mu">'+esc(c.body)+'</span></div>'}).join("")||'<p class="mu">'+t("noChats")+'</p>';[].forEach.call(document.querySelectorAll("[data-i]"),function(e){e.onclick=function(){chat(+e.dataset.i,e.dataset.n)}})})}
 function bub(b,me,flag){var m=$("ms");if(!m)return;var d=document.createElement("div");d.className="bb"+(me?" me":"");d.textContent=b;if(flag&&!me){var w=document.createElement("div");w.style.cssText="font-size:12px;color:#b02a37;margin-top:4px";w.textContent=t("flagm");d.appendChild(w)}m.appendChild(d);m.scrollTop=m.scrollHeight}
-chat=function(id,name){cur={id:id};
- var waInit=waBusinessUrl("Hi LoveBridge International, I'm "+(ME?ME.name:"a member")+" interested in connecting with "+(name||"Member #"+id)+" (#"+id+").");
- panel('<h2>'+esc(name||"")+' <small id="ty" class="mu"></small></h2><p class="row" style="justify-content:flex-start;margin:0"><a class="btn" id="cwa" href="'+waInit+'" target="_blank" rel="noopener" style="padding:5px 14px;font-size:13px">💬 Open in WhatsApp Business</a><button class="btn o" id="cb" style="padding:5px 12px;font-size:13px">🚫 '+t("bl")+'</button><button class="btn o" id="cr" style="padding:5px 12px;font-size:13px">⚠️ '+t("rp")+'</button></p><div class="card" style="font-size:13px;background:#fff3cd;color:#664d03;border-color:#ffe69c;margin:8px 0">'+t("warn")+'<div id="mLeft" style="margin-top:6px;font-weight:700"></div></div><div id="ms" style="min-height:46vh"></div><div class="row"><input id="mi" placeholder="'+t("type")+'" style="flex:1"><button class="btn" id="mb">'+t("send")+'</button></div>');
- api("/messages/"+id).then(function(L){L.forEach(function(m){bub(m.body,m.fromu!=id,m.flag)})});var last=0;
+chat=function(id,name){cur={id:id,name:name};
+ panel('<h2>'+esc(name||"")+' <small id="ty" class="mu"></small></h2><p class="row" style="justify-content:flex-start;margin:0;gap:8px"><button class="btn" id="waUnlock" style="padding:6px 14px;font-size:13px">🔓 Unlock WhatsApp</button><button class="btn o" id="cb" style="padding:5px 12px;font-size:13px">🚫 '+t("bl")+'</button><button class="btn o" id="cr" style="padding:5px 12px;font-size:13px">⚠️ '+t("rp")+'</button></p><div id="waRevealed" style="display:none;margin:10px 0" class="card"></div><div class="card" style="font-size:13px;background:#fff3cd;color:#664d03;border-color:#ffe69c;margin:8px 0">'+t("warn")+'<div id="mLeft" style="margin-top:6px;font-weight:700"></div></div><div id="ms" style="min-height:46vh"></div><div class="row"><input id="mi" placeholder="'+t("type")+'" style="flex:1"><button class="btn" id="mb">'+t("send")+'</button></div>');
+ function showUnlockedWa(info){
+  if(!info||!$("waRevealed"))return;
+  $("waRevealed").style.display="block";
+  $("waRevealed").innerHTML='<b>✅ WhatsApp Unlocked for '+esc(name||"member")+':</b> <span style="font-size:15px;font-weight:700">'+esc(info.phone)+'</span> <a class="btn" href="'+esc(info.waUrl)+'" target="_blank" rel="noopener" style="padding:6px 14px;font-size:13px;margin-left:8px">💬 Chat on WhatsApp</a>';
+  if($("waUnlock"))$("waUnlock").style.display="none";
+ }
+ api("/messages/"+id).then(function(res){
+  var L=Array.isArray(res)?res:(res.messages||[]);
+  L.forEach(function(m){bub(m.body,m.fromu!=id,m.flag)});
+  if(!Array.isArray(res)){
+   if($("mLeft"))$("mLeft").textContent=res.premium?"Unlimited Premium messaging active ✓":(res.remaining>0?"Free site inbox messages left before upgrade: "+res.remaining+" of 3":"3/3 free messages used — upgrade to Premium to continue messaging.");
+   if(res.unlockedWhatsapp)showUnlockedWa(res.unlockedWhatsapp);
+  }
+ });
+ $("waUnlock").onclick=function(){
+  api("/like/"+id,{method:"POST"}).catch(function(){}).then(function(){
+   return api("/unlock-whatsapp/"+id);
+  }).then(showUnlockedWa).catch(function(x){if(x&&x.status!==402)toast(x.message)});
+ };
+ var last=0;
  $("mi").oninput=function(){if(Date.now()-last>2000){last=Date.now();api("/typing/"+id,{method:"POST"})}};
  function snd(){var v=$("mi").value.trim();if(!v)return;api("/messages/"+id,{method:"POST",body:{body:v}}).then(function(d){
   bub(v,1);$("mi").value="";
-  var sender=ME&&ME.name?ME.name:"Member";
-  var waMsg=waBusinessUrl("LoveBridge Message\nFrom: "+sender+"\nTo: "+(name||"Member")+" (#"+id+")\nMessage: "+v);
-  if($("cwa"))$("cwa").href=waMsg;
-  window.open(waMsg,"_blank","noopener");
-  if($("mLeft"))$("mLeft").textContent=d.premium?"Unlimited Premium messaging active ✓":(d.remaining>0?"Free messages remaining before upgrade: "+d.remaining+" of 3":"3/3 free messages used — upgrade to continue messaging.");
-  if(d.limitReached){plans("You’ve reached your 3 free messages! Choose Plus or Premium and pay via M-Pesa to continue messaging.");}
+  if($("mLeft"))$("mLeft").textContent=d.premium?"Unlimited Premium messaging active ✓":(d.remaining>0?"Free site inbox messages left before upgrade: "+d.remaining+" of 3":"3/3 free messages used — upgrade to Premium to continue messaging.");
+  if(d.limitReached){plans("You’ve exchanged 3 free messages! Pay for Plus or Premium to continue unlimited messaging and unlock their WhatsApp number.");}
  }).catch(function(x){if(x.status!==402)toast(x.message)})}
  $("mb").onclick=snd;$("mi").onkeydown=function(e){if(e.key=="Enter")snd()};
  $("cb").onclick=function(){if(confirm(t("blockq")))api("/block/"+id,{method:"POST"}).then(function(){pclose();cur=null;toast(t("blocked"));if($("view"))home()})};
@@ -172,7 +190,7 @@ function delAcct(){var p=prompt(t("delAsk"));if(p)api("/me/delete",{method:"POST
 // ---- Profile editor ----
 function shrink(f,cb){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var s=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*s;c.height=im.height*s;c.getContext("2d").drawImage(im,0,0,c.width,c.height);cb(c.toDataURL("image/jpeg",.8))};im.src=r.result};r.readAsDataURL(f)}
 function profile(){api("/me").then(function(m){ME=m;var F=function(id,k,v,ty){return'<label>'+t(k)+'</label><input id="'+id+'" '+(ty?'type="'+ty+'"':"")+' value="'+esc(v||"")+'">'};
- panel('<h2>'+t("profile")+(m.verified?" ✅":"")+'</h2><h3>'+t("photos")+'</h3><div class="ph" id="ph">'+m.photos.map(function(i){return'<div style="background-image:url(/api/photo/'+i+')"><b data-d="'+i+'">×</b></div>'}).join("")+'</div><div class="row"><label class="btn o">'+t("add")+'<input type="file" accept="image/*" id="pf" hidden></label><label class="btn o">'+t("verify")+'<input type="file" accept="image/*" capture="user" id="sf" hidden></label></div>'+
+ panel('<h2>'+t("profile")+(m.verified?" ✅":"")+'</h2><h3>'+t("photos")+'</h3><div class="ph" id="ph">'+m.photos.map(function(i,idx){var u=photoUrl(m,idx)||(apiBase()+"/api/photo/"+i);return'<div style="background-image:url('+u+')"><b data-d="'+i+'">×</b></div>'}).join("")+'</div><div class="row"><label class="btn o">'+t("add")+'<input type="file" accept="image/*" id="pf" hidden></label><label class="btn o">'+t("verify")+'<input type="file" accept="image/*" capture="user" id="sf" hidden></label></div>'+
  F("e1","name",m.name)+'<label>'+t("bio")+'</label><input id="e2" value="'+esc(m.bio||"")+'">'+F("e3","interests",(m.interests||[]).join(", "))+F("e4","city",m.city)+F("e5","country",m.country)+F("e6","height",m.height,"number")+F("e7","religion",m.religion)+F("e8","goal",m.goal)+F("e9","languages",(m.languages||[]).join(", "))+
  '<p><button class="btn" id="sv">'+t("save")+'</button> <span id="ok" class="msg"></span></p><hr><p class="mu">'+t("ref")+': <b>'+esc(m.ref_code||"")+'</b> — '+location.origin+'/?ref='+esc(m.ref_code||"")+'</p>'+(m.email_ok?"":'<p><button class="btn o" id="rs">'+t("resend")+'</button></p>')+'<hr><p><button class="btn o" id="dl">'+t("dl")+'</button> <button class="btn o" id="dx" style="color:#c62828;border-color:#c62828">'+t("del")+'</button></p>');
  var sp=function(a){return a.split(",").map(function(s){return s.trim()}).filter(Boolean)};
@@ -216,6 +234,7 @@ function nav(){
 $("nl").onclick=function(){LG=LG=="sw"?"en":"sw";localStorage.setItem("mm_lang",LG);nav();SCR()};
 $("lo").onclick=logout;
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
-if(!T)location.replace("login.html");else{api("/me").then(function(m){ME=m;live();nav();if(location.hash==="#pricing"){SCR=pricing;markNav("np");pricing()}else{markNav("n0");home()}}).catch(function(e){if(!e||e.status!==401){nav();if(location.hash==="#pricing"){SCR=pricing;markNav("np");pricing()}else{markNav("n0");home()}}})}
-window.addEventListener("hashchange",function(){if(T&&location.hash==="#pricing"){SCR=pricing;markNav("np");pricing()}});
+ window.onPaidSuccess=function(u){ME=u;if(cur&&cur.id)chat(cur.id,cur.name)};
+ if(!T)location.replace("login.html");else{api("/me").then(function(m){ME=m;live();nav();if(location.hash==="#pricing"){SCR=pricing;markNav("np");pricing()}else if(location.hash==="#browse"){SCR=browseView;markNav("n1");browseView()}else{markNav("n0");home()}}).catch(function(e){if(!e||e.status!==401){nav();if(location.hash==="#pricing"){SCR=pricing;markNav("np");pricing()}else if(location.hash==="#browse"){SCR=browseView;markNav("n1");browseView()}else{markNav("n0");home()}}})}
+window.addEventListener("hashchange",function(){if(!T)return;if(location.hash==="#pricing"){SCR=pricing;markNav("np");pricing()}else if(location.hash==="#browse"){SCR=browseView;markNav("n1");browseView()}});
 })();

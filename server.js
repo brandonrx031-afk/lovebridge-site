@@ -276,9 +276,10 @@ app.get('/api/public', (req, res) => {
 
 // ---- Auth Routes ----
 app.post('/api/register', async (req, res) => {
-  const { name, gender, seeking, age, country, city, email, phone, password, agree, ref } = req.body || {};
-  if (!name || !email || !password) {
-    return res.status(400).json({ error: 'Name, email and password are required.' });
+  const { signupMode, name, gender, seeking, age, country, city, email, phone, password, photos, agree, ref } = req.body || {};
+  const isWhatsAppMode = signupMode === 'whatsapp';
+  if (!name || !password || (!isWhatsAppMode && !email)) {
+    return res.status(400).json({ error: 'Name, email/WhatsApp and password are required.' });
   }
   const rawPhone = String(phone || '').trim();
   const waPhone = normalizeWhatsAppPhone(rawPhone);
@@ -296,14 +297,36 @@ app.post('/api/register', async (req, res) => {
   }
 
   const state = await getState();
-  const normalizedEmail = String(email).trim().toLowerCase();
+  const normalizedEmail = email
+    ? String(email).trim().toLowerCase()
+    : `wa_${waPhone}@whatsapp.lovebridge.local`;
   if (state.users.some((u) => u.email === normalizedEmail)) {
     return res.status(409).json({ error: 'An account with that email already exists.' });
+  }
+  if (isWhatsAppMode && state.users.some((u) => (u.whatsappPhone || normalizeWhatsAppPhone(u.phone)) === waPhone)) {
+    return res.status(409).json({ error: 'An account with that WhatsApp number already exists.' });
   }
 
   const id = state.nextId++;
   const passwordHash = await bcrypt.hash(String(password), 10);
-  const autoConfirm = !process.env.SMTP_HOST;
+  const autoConfirm = isWhatsAppMode || !process.env.SMTP_HOST;
+  const uploadedPhotoIds = [];
+  if (Array.isArray(photos)) {
+    photos.slice(0, 6).forEach((dataUrl, idx) => {
+      if (typeof dataUrl === 'string' && dataUrl.startsWith('data:image/')) {
+        const pid = Date.now() + idx;
+        state.photos.push({
+          id: pid,
+          uid: id,
+          name: String(name).trim(),
+          dataUrl,
+          ts: new Date().toISOString()
+        });
+        uploadedPhotoIds.push(pid);
+      }
+    });
+  }
+
   const newUser = {
     id,
     name: String(name).trim(),
@@ -315,6 +338,7 @@ app.post('/api/register', async (req, res) => {
     email: normalizedEmail,
     phone: rawPhone,
     whatsappPhone: waPhone,
+    signupMode: isWhatsAppMode ? 'whatsapp' : 'email',
     passwordHash,
     bio: '',
     interests: [],
@@ -322,7 +346,7 @@ app.post('/api/register', async (req, res) => {
     religion: '',
     goal: 'Long-term relationship',
     languages: ['English'],
-    photos: [],
+    photos: uploadedPhotoIds,
     verified: false,
     email_ok: autoConfirm,
     premium_until: null,
@@ -356,15 +380,21 @@ app.post('/api/register', async (req, res) => {
 });
 
 app.post('/api/login', async (req, res) => {
-  const { email, password } = req.body || {};
-  if (!email || !password) {
-    return res.status(400).json({ error: 'Email and password are required.' });
+  const { identifier, email, password } = req.body || {};
+  const loginId = String(identifier || email || '').trim();
+  if (!loginId || !password) {
+    return res.status(400).json({ error: 'Email or WhatsApp number and password are required.' });
   }
   const state = await getState();
-  const normalizedEmail = String(email).trim().toLowerCase();
-  const user = state.users.find((u) => u.email === normalizedEmail);
+  const normalizedEmail = loginId.toLowerCase();
+  const normalizedPhone = normalizeWhatsAppPhone(loginId);
+  const user = state.users.find(
+    (u) =>
+      u.email === normalizedEmail ||
+      (normalizedPhone.length >= 9 && (u.whatsappPhone || normalizeWhatsAppPhone(u.phone)) === normalizedPhone)
+  );
   if (!user || !user.passwordHash) {
-    return res.status(401).json({ error: 'Invalid email or password.' });
+    return res.status(401).json({ error: 'Invalid login details.' });
   }
   const match = await bcrypt.compare(String(password), user.passwordHash);
   if (!match) {
@@ -672,7 +702,46 @@ app.get('/api/messages/:id', auth, (req, res) => {
   const list = state.messages.filter(
     (m) => (m.fromu === req.uid && m.tou === otherId) || (m.fromu === otherId && m.tou === req.uid)
   );
-  res.json(list);
+  const dayAgo = Date.now() - 86400000;
+  const sentToday = state.messages.filter((m) => m.fromu === req.uid && Date.parse(m.ts) >= dayAgo).length;
+  const premium = isPremium(req.user);
+  const liked = state.likes.some((l) => l.from === req.uid && l.to === otherId);
+  const target = state.users.find((u) => Number(u.id) === otherId);
+  const waDigits = target ? (target.whatsappPhone || normalizeWhatsAppPhone(target.phone || '')) : '';
+  const unlockedWhatsapp = premium && liked && waDigits
+    ? { phone: target.phone || ('+' + waDigits), whatsappPhone: waDigits, waUrl: 'https://wa.me/' + waDigits }
+    : null;
+  res.json({
+    messages: list,
+    premium,
+    remaining: premium ? null : Math.max(0, 3 - sentToday),
+    liked,
+    unlockedWhatsapp
+  });
+});
+
+app.get('/api/unlock-whatsapp/:id', auth, (req, res) => {
+  const targetId = Number(req.params.id);
+  const state = req.state;
+  if (!isPremium(req.user)) {
+    return res.status(402).json({ error: 'Upgrade to Plus or Premium to unlock WhatsApp numbers.' });
+  }
+  const liked = state.likes.some((l) => l.from === req.uid && l.to === targetId);
+  if (!liked) {
+    return res.status(400).json({ error: 'Like this profile first to unlock their WhatsApp number.' });
+  }
+  const target = state.users.find((u) => Number(u.id) === targetId);
+  if (!target) return res.status(404).json({ error: 'Member not found.' });
+  const waDigits = target.whatsappPhone || normalizeWhatsAppPhone(target.phone || '');
+  if (!waDigits) {
+    return res.status(404).json({ error: 'This member has not added a WhatsApp number yet.' });
+  }
+  res.json({
+    name: target.name,
+    phone: target.phone || ('+' + waDigits),
+    whatsappPhone: waDigits,
+    waUrl: `https://wa.me/${waDigits}?text=${encodeURIComponent(`Hi ${target.name}, I connected with you on LoveBridge International!`)}`
+  });
 });
 
 app.post('/api/messages/:id', auth, async (req, res) => {
