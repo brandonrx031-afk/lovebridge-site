@@ -1,4 +1,4 @@
-/* Landing page interactions, 2-photo upload, WhatsApp/Email signup & live dashboard redirect */
+/* Landing page interactions, 2-photo upload, bio, WhatsApp/Email signup & live public members */
 (function () {
   var T = null;
   try {
@@ -12,6 +12,16 @@
 
   function $(id) {
     return document.getElementById(id);
+  }
+
+  function esc(str) {
+    return String(str == null ? "" : str).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+
+  function apiBase() {
+    return window.CFG && CFG.apiBase ? CFG.apiBase.replace(/\/+$/, "") : "";
   }
 
   function api(path, opt) {
@@ -39,6 +49,66 @@
       });
     });
   }
+
+  // Load ONLY real live joined members into #pl
+  function renderPublicMembers() {
+    var pl = $("pl");
+    if (!pl) return;
+    var g = $("fg") ? $("fg").value : "";
+    var c = $("fc") ? $("fc").value : "";
+    api("/public-members?gender=" + encodeURIComponent(g) + "&country=" + encodeURIComponent(c))
+      .then(function (list) {
+        if (!list.length) {
+          pl.innerHTML =
+            '<div class="card"><p class="mu" style="margin:0">No live members match those filters yet. Create your free profile above to be featured here!</p></div>';
+          return;
+        }
+        pl.innerHTML = list
+          .map(function (p) {
+            var ph =
+              p.photoPreviews && p.photoPreviews[0]
+                ? p.photoPreviews[0]
+                : p.photos && p.photos[0]
+                ? apiBase() + "/api/photo/" + p.photos[0]
+                : "";
+            var avStyle = ph
+              ? "background-image:url(" + ph + ");background-size:cover;background-position:center;color:transparent"
+              : "background:#1e293b";
+            return (
+              '<div class="card"><div class="av" style="' +
+              avStyle +
+              '">' +
+              esc((p.name || "M")[0]).toUpperCase() +
+              "</div><b>" +
+              esc(p.name) +
+              ", " +
+              p.age +
+              "</b> " +
+              (p.online ? '<span class="ver">🟢 Online</span>' : "") +
+              (p.verified ? ' <span class="ver">✓ Verified</span>' : "") +
+              '<div class="mu" style="font-size:14px">' +
+              esc((p.city ? p.city + ", " : "") + p.country) +
+              "</div>" +
+              (p.bio ? '<p class="mu" style="font-size:13px;margin:6px 0">' + esc(p.bio) + "</p>" : "") +
+              "<div>" +
+              (p.interests || [])
+                .map(function (tg) {
+                  return '<span class="tag">' + esc(tg) + "</span>";
+                })
+                .join("") +
+              '</div><p style="margin:10px 0 0"><a class="btn o" style="padding:7px 14px;font-size:14px" href="#join">Say hi</a></p></div>'
+            );
+          })
+          .join("");
+      })
+      .catch(function () {
+        pl.innerHTML = '<p class="mu">Sign up or log in to view live members.</p>';
+      });
+  }
+
+  if ($("fg")) $("fg").onchange = renderPublicMembers;
+  if ($("fc")) $("fc").onchange = renderPublicMembers;
+  renderPublicMembers();
 
   // Keep "Looking for" synced with "I am a"
   if ($("g") && $("sk")) {
@@ -140,6 +210,7 @@
           city: "",
           email: $("e").value,
           phone: $("phn") ? $("phn").value.trim() : "",
+          bio: $("bio") ? $("bio").value.trim() : "",
           password: $("p").value,
           photos: photos,
           agree: $("ag").checked,

@@ -27,6 +27,7 @@
 <label>Age</label><input id="a" type="number" min="18" max="99" value="25" required>
 <div id="emailWrap"><label>Email</label><input id="e" name="email" type="email" autocomplete="username" placeholder="you@example.com" required></div>
 <label>WhatsApp / Phone number <small class="mu">(Admin &amp; paid unlock only)</small></label><input id="phn" name="phone" type="tel" placeholder="07XXXXXXXX" autocomplete="tel" required>
+<label>About yourself <small class="mu">(Shown on your profile)</small></label><textarea id="bio" rows="3" maxlength="400" placeholder="Describe yourself, your interests, and what kind of connection you are looking for..." required></textarea>
 <label>Password</label><input id="p" name="password" type="password" minlength="6" autocomplete="new-password" placeholder="6+ characters" required>
 <label>Upload 2 profile pictures <small class="mu">(Required)</small></label>
 <div class="photo-pick">
@@ -49,7 +50,7 @@
 <div class="card"><b>Invite &amp; earn</b><p class="mu">Get free days when friends join with your code.</p></div>
 <div class="card"><b>Block &amp; report</b><p class="mu">Instant tools and fast moderation.</p></div></div></section>
 
-<section id="browse"><h2>Browse singles</h2><p class="mu">Sample profiles shown for demonstration only.</p>
+<section id="browse"><h2>Live singles</h2><p class="mu">Real members currently registered on LoveBridge International.</p>
 <div class="bar"><select id="fg"><option value="">Everyone</option><option>Man</option><option>Woman</option></select><select id="fc"><option value="">Any country</option><option>Kenya</option><option>Ghana</option><option>Nigeria</option><option>Uganda</option></select></div>
 <div class="g" id="pl"></div></section>
 
@@ -65,13 +66,9 @@
 <script src="config.js"></script>
 <script src="static-api.js"></script>
 <script>
-var P=[["Amina",27,"Woman","Kenya","Nairobi","#111",["Travel","Music","Cooking"],1],["Kwame",31,"Man","Ghana","Accra","#555",["Football","Faith","Business"],1],["Zawadi",24,"Woman","Kenya","Kisumu","#888",["Dancing","Movies"],0],["Chidi",29,"Man","Nigeria","Lagos","#333",["Tech","Gym","Travel"],1],["Naledi",26,"Woman","Uganda","Kampala","#666",["Art","Hiking","Reading"],1],["Otieno",33,"Man","Kenya","Homa Bay","#222",["Fishing","Family","Music"],0]];
 var wl="https://wa.me/"+CFG.whatsapp;
 function $(i){return document.getElementById(i)}
-function render(){var g=$("fg").value,c=$("fc").value;$("pl").innerHTML=P.filter(function(p){return(!g||p[2]==g)&&(!c||p[3]==c)}).map(function(p){return '<div class="card"><div class="av" style="background:'+p[5]+'">'+p[0][0]+'</div><b>'+p[0]+', '+p[1]+'</b> '+(p[7]?'<span class="ver">✓ Verified</span>':'')+'<div class="mu" style="font-size:14px">'+p[4]+', '+p[3]+'</div><div>'+p[6].map(function(t){return '<span class="tag">'+t+'</span>'}).join('')+'</div><p style="margin:10px 0 0"><a class="btn o" style="padding:7px 14px;font-size:14px" href="#join">Say hi</a></p></div>'}).join('')||'<p class="mu">No matches yet.</p>'}
-$("fg").onchange=$("fc").onchange=render;render();
 $("wa").href=wl;$("fw").href=wl;$("fw").target="_blank";
-$("f").onsubmit=function(ev){ev.preventDefault();try{localStorage.setItem("mm_demo_user",JSON.stringify({name:$("n").value}))}catch(x){}$("m").textContent="Welcome, "+$("n").value+"! (Demo: connect a backend to save real accounts.)"}
 </script>
 <script src="landing.js"></script>
 

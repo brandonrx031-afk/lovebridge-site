@@ -7,7 +7,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const path = require('path');
-const { initDB, getState, saveState, getStorageMode, DEMO_PROFILES } = require('./db');
+const { initDB, getState, saveState, getStorageMode } = require('./db');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -274,9 +274,21 @@ app.get('/api/public', (req, res) => {
   });
 });
 
+app.get('/api/public-members', async (req, res) => {
+  const state = await getState();
+  const gender = req.query.gender ? String(req.query.gender) : '';
+  const country = req.query.country ? String(req.query.country) : '';
+  const list = (state.users || [])
+    .filter((u) => !u.banned && !u.isSugarMummy)
+    .map(sanitizeUser)
+    .filter((u) => (!gender || u.gender === gender) && (!country || u.country === country))
+    .sort((a, b) => Number(b.online) - Number(a.online) || Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0));
+  res.json(list);
+});
+
 // ---- Auth Routes ----
 app.post('/api/register', async (req, res) => {
-  const { signupMode, name, gender, seeking, age, country, city, email, phone, password, photos, agree, ref } = req.body || {};
+  const { signupMode, name, gender, seeking, age, country, city, email, phone, bio, password, photos, agree, ref } = req.body || {};
   const isWhatsAppMode = signupMode === 'whatsapp';
   if (!name || !password || (!isWhatsAppMode && !email)) {
     return res.status(400).json({ error: 'Name, email/WhatsApp and password are required.' });
@@ -340,7 +352,7 @@ app.post('/api/register', async (req, res) => {
     whatsappPhone: waPhone,
     signupMode: isWhatsAppMode ? 'whatsapp' : 'email',
     passwordHash,
-    bio: '',
+    bio: String(bio || '').trim().slice(0, 400),
     interests: [],
     height: '',
     religion: '',
@@ -616,15 +628,11 @@ app.get('/api/live-members', auth, (req, res) => {
   const filteredMembers = liveUsers.filter(
     (u) => (!gender || u.gender === gender) && (!country || u.country === country) && (!onlineOnly || u.online)
   );
-  const filteredDemo = DEMO_PROFILES.filter(
-    (p) => (!gender || p.gender === gender) && (!country || p.country === country) && !onlineOnly
-  );
 
   res.json({
     onlineCount,
     totalJoined: liveUsers.length,
-    members: filteredMembers,
-    demoProfiles: filteredDemo
+    members: filteredMembers
   });
 });
 
@@ -1166,16 +1174,70 @@ app.get('/api/admin/members', requireAdmin, async (req, res) => {
       seeking: u.seeking,
       country: u.country,
       city: u.city,
+      bio: u.bio || '',
       email: u.email,
       phone: u.phone || '',
       whatsappPhone: u.whatsappPhone || normalizeWhatsAppPhone(u.phone || ''),
       verified: Boolean(u.verified),
       banned: Boolean(u.banned),
       premium: isPremium(u),
+      premium_until: u.premium_until,
       online: isUserOnline(u),
       createdAt: u.createdAt
     }));
   res.json(list);
+});
+
+app.put('/api/admin/member/:uid', requireAdmin, async (req, res) => {
+  const state = await getState();
+  const user = state.users.find((u) => Number(u.id) === Number(req.params.uid));
+  if (!user) return res.status(404).json({ error: 'Member not found.' });
+  const b = req.body || {};
+  if (b.name !== undefined) user.name = String(b.name).trim();
+  if (b.city !== undefined) user.city = String(b.city).trim();
+  if (b.country !== undefined) user.country = String(b.country).trim();
+  if (b.bio !== undefined) user.bio = String(b.bio).trim().slice(0, 400);
+  if (b.phone !== undefined) {
+    user.phone = String(b.phone).trim();
+    user.whatsappPhone = normalizeWhatsAppPhone(user.phone);
+  }
+  if (b.verified !== undefined) user.verified = Boolean(b.verified);
+  await saveState(state);
+  res.json({ ok: true });
+});
+
+app.post('/api/admin/member/:uid/grant', requireAdmin, async (req, res) => {
+  const state = await getState();
+  const user = state.users.find((u) => Number(u.id) === Number(req.params.uid));
+  if (!user) return res.status(404).json({ error: 'Member not found.' });
+  const days = Number((req.body && req.body.days) || 0);
+  if (days <= 0) {
+    user.premium_until = null;
+  } else {
+    const baseMs = Math.max(Date.now(), user.premium_until ? Date.parse(user.premium_until) : 0);
+    user.premium_until = new Date(baseMs + days * 86400000).toISOString();
+  }
+  await saveState(state);
+  res.json({ ok: true, premium: isPremium(user), premium_until: user.premium_until });
+});
+
+app.delete('/api/admin/member/:uid', requireAdmin, async (req, res) => {
+  const state = await getState();
+  const uid = Number(req.params.uid);
+  state.users = state.users.filter((u) => Number(u.id) !== uid);
+  state.likes = state.likes.filter((l) => l.from !== uid && l.to !== uid);
+  state.messages = state.messages.filter((m) => m.fromu !== uid && m.tou !== uid);
+  await saveState(state);
+  res.json({ ok: true });
+});
+
+app.post('/api/admin/payment/:checkout/approve', requireAdmin, async (req, res) => {
+  const state = await getState();
+  const payment = (state.payments || []).find((p) => p.checkout === req.params.checkout);
+  if (!payment) return res.status(404).json({ error: 'Payment not found.' });
+  activatePlanForUser(state, payment, (req.body && req.body.receipt) || 'ADMIN-APPROVED');
+  await saveState(state);
+  res.json({ ok: true });
 });
 
 app.get('/api/admin/reports', requireAdmin, async (req, res) => {

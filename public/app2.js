@@ -71,21 +71,15 @@ function loadLiveMembers(){
     var avStyle=ph0?'background-image:url('+ph0+');background-size:cover;background-position:center;color:transparent':'background:'+bg;
     var safeName=esc(p.name).replace(/[^a-zA-Z0-9 ]/g,"");
     return '<div class="card"><div class="av" style="'+avStyle+'">'+init+'</div><b>'+esc(p.name)+', '+p.age+'</b> '+(p.online?'<span class="ver">🟢 Online</span>':'<span class="mu" style="font-size:12px">Offline</span>')+(p.verified?' <span class="ver">✓ Verified</span>':'')+'<div class="mu" style="font-size:14px">'+esc((p.city?p.city+", ":"")+p.country)+(p.isMe?" · <b>You</b>":"")+'</div>'+(p.bio?'<p class="mu" style="font-size:13px;margin:6px 0">'+esc(p.bio)+'</p>':"")+'<div>'+(p.interests||[]).map(function(tg){return'<span class="tag">'+esc(tg)+'</span>'}).join("")+'</div>'+(p.isMe?"":'<p style="margin:12px 0 0;display:flex;gap:8px;flex-wrap:wrap"><button class="btn o" style="padding:7px 14px;font-size:13px" onclick="like('+p.id+',\''+safeName+'\').then(function(){chat('+p.id+',\''+safeName+'\')})">♥ '+t("like")+'</button><button class="btn" style="padding:7px 14px;font-size:13px" onclick="chat('+p.id+',\''+safeName+'\')">💬 '+t("message")+'</button></p>')+'</div>';
-   }).join("")||'<p class="mu">No members match those filters yet.</p>';
-  }
-  if($("demoPl")){
-   $("demoPl").innerHTML=d.demoProfiles.map(function(p){
-    return '<div class="card"><div class="av" style="background:'+esc(p.color||"#333")+'">'+esc(p.name[0])+'</div><b>'+esc(p.name)+', '+p.age+'</b> '+(p.verified?'<span class="ver">✓ Verified</span>':'')+'<div class="mu" style="font-size:14px">'+esc(p.city)+', '+esc(p.country)+'</div><p class="mu" style="font-size:13px;margin:6px 0">'+esc(p.bio||"")+'</p><div>'+(p.interests||[]).map(function(tg){return'<span class="tag">'+esc(tg)+'</span>'}).join("")+'</div></div>';
-   }).join("")||'<p class="mu">No sample profiles match those filters.</p>';
+   }).join("")||'<p class="mu">No live members match those filters yet.</p>';
   }
  }).catch(function(x){if($("livePl"))$("livePl").innerHTML='<p class="mu">'+esc(x.message)+'</p>'});
 }
 
 function browseView(){
- panel('<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px"><div><h2 style="margin:0">Browse singles</h2><p class="mu" style="margin:4px 0 0">Live joined members update automatically as people join and come online.</p></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="live-pill" id="onlinePill">🟢 Loading live status…</span><button class="btn o" id="swBtn" style="padding:8px 16px;font-size:13px">💞 Swipe Mode</button></div></div>'+
+ panel('<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px"><div><h2 style="margin:0">Live singles</h2><p class="mu" style="margin:4px 0 0">Real joined members update automatically as people join and come online.</p></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="live-pill" id="onlinePill">🟢 Loading live status…</span><button class="btn o" id="swBtn" style="padding:8px 16px;font-size:13px">💞 Swipe Mode</button></div></div>'+
  '<div class="bar"><select id="bfg"><option value="">Everyone</option><option>Man</option><option>Woman</option></select><select id="bfc"><option value="">Any country</option><option>Kenya</option><option>Ghana</option><option>Nigeria</option><option>Uganda</option></select><label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer"><input type="checkbox" id="bfo" style="width:auto"> '+t("online")+'</label></div>'+
- '<h3 style="margin:26px 0 4px">Live members &amp; online now</h3><div class="g" id="livePl"></div>'+
- '<h3 style="margin:34px 0 4px">Sample profiles</h3><p class="mu" style="margin:0 0 12px">Sample profiles shown for demonstration only.</p><div class="g" id="demoPl"></div>',null,true);
+ '<h3 style="margin:24px 0 6px">Live members &amp; online now</h3><div class="g" id="livePl"></div>',null,true);
  $("bfg").onchange=$("bfc").onchange=$("bfo").onchange=loadLiveMembers;
  $("swBtn").onclick=swipe;
  loadLiveMembers();

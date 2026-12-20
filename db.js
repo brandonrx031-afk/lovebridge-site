@@ -21,15 +21,6 @@ const StoreDocSchema = new mongoose.Schema(
 );
 const StoreDoc = mongoose.models.StoreDoc || mongoose.model('StoreDoc', StoreDocSchema);
 
-const DEMO_PROFILES = [
-  { id: 'demo_1', name: 'Amina', age: 27, gender: 'Woman', country: 'Kenya', city: 'Nairobi', color: '#3b1823', interests: ['Travel', 'Music', 'Cooking'], verified: true, bio: 'Architecture lover seeking genuine conversation and weekend getaways.', isDemo: true },
-  { id: 'demo_2', name: 'Kwame', age: 31, gender: 'Man', country: 'Ghana', city: 'Accra', color: '#242029', interests: ['Football', 'Faith', 'Business'], verified: true, bio: 'Entrepreneur who enjoys jazz nights and honest connections.', isDemo: true },
-  { id: 'demo_3', name: 'Zawadi', age: 24, gender: 'Woman', country: 'Kenya', city: 'Kisumu', color: '#5c2434', interests: ['Dancing', 'Movies'], verified: false, bio: 'Warm-hearted creative looking for someone intentional.', isDemo: true },
-  { id: 'demo_4', name: 'Chidi', age: 29, gender: 'Man', country: 'Nigeria', city: 'Lagos', color: '#1e2832', interests: ['Tech', 'Gym', 'Travel'], verified: true, bio: 'Product designer building things across Africa.', isDemo: true },
-  { id: 'demo_5', name: 'Naledi', age: 26, gender: 'Woman', country: 'Uganda', city: 'Kampala', color: '#4c342b', interests: ['Art', 'Hiking', 'Reading'], verified: true, bio: 'Gallery curator with a soft spot for espresso and sunsets.', isDemo: true },
-  { id: 'demo_6', name: 'Otieno', age: 33, gender: 'Man', country: 'Kenya', city: 'Homa Bay', color: '#222826', interests: ['Fishing', 'Family', 'Music'], verified: false, bio: 'Calm, family-oriented, and ready for something lasting.', isDemo: true }
-];
-
 const INITIAL_SUGAR_MUMMIES = [
   {
     id: 9001,
@@ -308,6 +299,5 @@ module.exports = {
   initDB,
   getState,
   saveState,
-  getStorageMode,
-  DEMO_PROFILES
+  getStorageMode
 };

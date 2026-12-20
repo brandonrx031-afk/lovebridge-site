@@ -420,7 +420,8 @@ label {
 }
 
 input,
-select {
+select,
+textarea {
   width: 100%;
   padding: 11px 13px;
   border-radius: 11px;
@@ -431,8 +432,14 @@ select {
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
+textarea {
+  resize: vertical;
+  min-height: 76px;
+}
+
 input:focus,
-select:focus {
+select:focus,
+textarea:focus {
   outline: none;
   border-color: var(--pr);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--pr) 16%, transparent);

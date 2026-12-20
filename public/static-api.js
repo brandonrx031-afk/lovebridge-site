@@ -4,14 +4,6 @@
   if (!origFetch) return;
 
   var STORE_KEY = "lbi_static_db_v1";
-  var DEMO_PROFILES = [
-    { id: "demo_1", name: "Amina", age: 27, gender: "Woman", country: "Kenya", city: "Nairobi", color: "#3b1823", interests: ["Travel", "Music", "Cooking"], verified: true, bio: "Architecture lover seeking genuine conversation and weekend getaways.", isDemo: true },
-    { id: "demo_2", name: "Kwame", age: 31, gender: "Man", country: "Ghana", city: "Accra", color: "#242029", interests: ["Football", "Faith", "Business"], verified: true, bio: "Entrepreneur who enjoys jazz nights and honest connections.", isDemo: true },
-    { id: "demo_3", name: "Zawadi", age: 24, gender: "Woman", country: "Kenya", city: "Kisumu", color: "#5c2434", interests: ["Dancing", "Movies"], verified: false, bio: "Warm-hearted creative looking for someone intentional.", isDemo: true },
-    { id: "demo_4", name: "Chidi", age: 29, gender: "Man", country: "Nigeria", city: "Lagos", color: "#1e2832", interests: ["Tech", "Gym", "Travel"], verified: true, bio: "Product designer building things across Africa.", isDemo: true },
-    { id: "demo_5", name: "Naledi", age: 26, gender: "Woman", country: "Uganda", city: "Kampala", color: "#4c342b", interests: ["Art", "Hiking", "Reading"], verified: true, bio: "Gallery curator with a soft spot for espresso and sunsets.", isDemo: true },
-    { id: "demo_6", name: "Otieno", age: 33, gender: "Man", country: "Kenya", city: "Homa Bay", color: "#222826", interests: ["Fishing", "Family", "Music"], verified: false, bio: "Calm, family-oriented, and ready for something lasting.", isDemo: true }
-  ];
 
   function normalizeWaPhone(raw) {
     var d = String(raw || "").replace(/\D/g, "");
@@ -89,6 +81,14 @@
     if (p === "/api/public") {
       return jsonRes({ brand: "LoveBridge International", payName: (window.CFG && CFG.payName) || "LoveBridge International" });
     }
+    if (p === "/api/public-members") {
+      var pg = qs.get("gender") || "", pc = qs.get("country") || "";
+      return jsonRes(
+        st.users.filter(function (u) { return !u.banned && !u.isSugarMummy; })
+          .map(safeUser)
+          .filter(function (u) { return (!pg || u.gender === pg) && (!pc || u.country === pc); })
+      );
+    }
     if (p === "/api/register" && method === "POST") {
       var isWaMode = body.signupMode === "whatsapp";
       if (!body.name || !body.password || (!isWaMode && !body.email)) return jsonRes({ error: "Name, email/WhatsApp and password are required." }, 400);
@@ -105,7 +105,7 @@
       var user = {
         id: newId, name: body.name, age: Number(body.age) || 25, gender: body.gender || "Woman",
         seeking: body.seeking || "Man", country: body.country || "Kenya", city: body.city || "",
-        email: em, phone: rawPhone, whatsappPhone: waPhone, password: body.password, bio: "", interests: [],
+        email: em, phone: rawPhone, whatsappPhone: waPhone, password: body.password, bio: String(body.bio || "").trim().slice(0, 400), interests: [],
         photos: previews.map(function (_, i) { return newId * 10 + i; }),
         photoPreviews: previews,
         verified: false, email_ok: true, online: true, ref_code: "LBI" + newId,
@@ -137,8 +137,47 @@
       }
       if (p === "/api/admin/members") {
         return jsonRes(st.users.filter(function (u) { return !u.isSugarMummy; }).slice().reverse().map(function (u) {
-          return Object.assign({}, u, { whatsappPhone: u.whatsappPhone || normalizeWaPhone(u.phone || "") });
+          return Object.assign({}, u, {
+            whatsappPhone: u.whatsappPhone || normalizeWaPhone(u.phone || ""),
+            premium: Boolean(u.premium_until && Date.parse(u.premium_until) > Date.now())
+          });
         }));
+      }
+      if (p.indexOf("/api/admin/member/") === 0) {
+        var parts = p.split("/");
+        var targetUid = Number(parts[4]);
+        var mu = st.users.find(function (u) { return u.id === targetUid; });
+        if (!mu) return jsonRes({ error: "Member not found." }, 404);
+        if (parts[5] === "grant" && method === "POST") {
+          var d = Number(body.days || 0);
+          mu.premium_until = d <= 0 ? null : new Date(Date.now() + d * 86400000).toISOString();
+          saveStore(st);
+          return jsonRes({ ok: true });
+        }
+        if (method === "PUT") {
+          Object.assign(mu, body);
+          if (body.phone !== undefined) mu.whatsappPhone = normalizeWaPhone(body.phone);
+          saveStore(st);
+          return jsonRes({ ok: true });
+        }
+        if (method === "DELETE") {
+          st.users = st.users.filter(function (u) { return u.id !== targetUid; });
+          saveStore(st);
+          return jsonRes({ ok: true });
+        }
+      }
+      if (p === "/api/admin/payments") return jsonRes(st.payments.slice().reverse());
+      if (p.indexOf("/api/admin/payment/") === 0 && method === "POST") {
+        var chkId = p.split("/")[4];
+        var payRec = st.payments.find(function (x) { return x.checkout === chkId; });
+        if (payRec) {
+          payRec.status = "paid";
+          payRec.receipt = "ADMIN-APPROVED";
+          var pu = st.users.find(function (u) { return u.id === payRec.uid; });
+          if (pu) pu.premium_until = new Date(Date.now() + (payRec.plan === "premium" ? 90 : 30) * 86400000).toISOString();
+          saveStore(st);
+        }
+        return jsonRes({ ok: true });
       }
       if (p === "/api/admin/connections") {
         return jsonRes({ members: st.users, matches: [], confessions: st.confessions, certificates: st.certificates });
@@ -189,8 +228,7 @@
       var g = qs.get("gender") || "", c = qs.get("country") || "", o = qs.get("online") === "1";
       var members = st.users.map(function (u) { return Object.assign({}, safeUser(u), { isMe: u.id === me.id, score: 86 }); })
         .filter(function (u) { return (!g || u.gender === g) && (!c || u.country === c) && (!o || u.online); });
-      var demos = DEMO_PROFILES.filter(function (d) { return (!g || d.gender === g) && (!c || d.country === c) && !o; });
-      return jsonRes({ onlineCount: st.users.filter(function (u) { return u.online; }).length, totalJoined: st.users.length, members: members, demoProfiles: demos });
+      return jsonRes({ onlineCount: st.users.filter(function (u) { return u.online; }).length, totalJoined: st.users.length, members: members });
     }
     if (p === "/api/browse") {
       return jsonRes(st.users.filter(function (u) { return u.id !== me.id; }).map(function (u) { return Object.assign({}, safeUser(u), { score: 85 }); }));

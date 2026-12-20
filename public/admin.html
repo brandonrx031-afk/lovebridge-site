@@ -1,8 +1,8 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin – LoveBridge International</title>
-<style>body{font:15px system-ui,sans-serif;max-width:1060px;margin:0 auto;padding:16px;background:#f5f7fb;color:#0f172a}h2{margin:28px 0 8px}table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden}td,th{border:1px solid #e2e8f0;padding:8px 10px;text-align:left;font-size:13px;vertical-align:middle}th{background:#f1f5f9}button,a.wa-btn{padding:6px 12px;border:0;border-radius:8px;background:#0f172a;color:#fff;cursor:pointer;margin:2px;text-decoration:none;display:inline-block;font-size:12px;font-weight:600}button.g,a.wa-btn{background:#16a34a}button.r{background:#e11d48}.c{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px;display:inline-block;margin:6px;text-align:center}img{width:120px;height:120px;object-fit:cover;border-radius:6px;display:block}input{padding:9px 12px;width:280px;border:1px solid #cbd5e1;border-radius:8px}#ch{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin:10px 0;max-height:320px;overflow:auto}.f{color:#e11d48}</style></head><body>
+<style>body{font:15px system-ui,sans-serif;max-width:1180px;margin:0 auto;padding:16px;background:#f5f7fb;color:#0f172a}h2{margin:28px 0 8px}table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden}td,th{border:1px solid #e2e8f0;padding:8px 10px;text-align:left;font-size:13px;vertical-align:middle}th{background:#f1f5f9}button,a.wa-btn{padding:6px 11px;border:0;border-radius:8px;background:#0f172a;color:#fff;cursor:pointer;margin:2px;text-decoration:none;display:inline-block;font-size:12px;font-weight:600}button.g,a.wa-btn{background:#16a34a}button.p{background:#ff2e63}button.r{background:#e11d48}.c{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px;display:inline-block;margin:6px;text-align:center}img{width:120px;height:120px;object-fit:cover;border-radius:6px;display:block}input{padding:9px 12px;width:280px;border:1px solid #cbd5e1;border-radius:8px}#ch{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin:10px 0;max-height:320px;overflow:auto}.f{color:#e11d48}</style></head><body>
 <h1>Admin · LoveBridge International</h1>
-<p><a href="certificates.html">🏆 Open Connection Certificates Admin →</a></p>
-<p><input id="k" type="password" placeholder="Admin key"> <button onclick="load()">Open dashboard</button></p>
+<p><a href="certificates.html">🏆 Open Connection Certificates Admin →</a> · <a href="/">← Back to Live Site</a></p>
+<p><input id="k" type="password" placeholder="Admin key"> <button onclick="load()">Open Admin Controls</button></p>
 <div id="o"></div>
 <div id="ch" style="display:none"></div>
 <script src="config.js"></script>
@@ -22,26 +22,51 @@ async function load(){
   sf=await(await A("/selfies")).json(),
   ph=await(await A("/photos")).json();
 
- var h="<h2>Overview</h2><p>Members: <b>"+st.users+"</b> · Storage: <b>"+E(st.storage)+"</b> · Paid payments: <b>"+st.paid.c+"</b> · Revenue: <b>KES "+st.paid.t+"</b></p><p><button onclick='bk(0)'>Download backup</button> <button onclick='bk(1)'>Backup with photos (large)</button></p>";
+ var h="<h2>Overview</h2><p>Members: <b>"+st.users+"</b> · Storage: <b>"+E(st.storage)+"</b> · Paid payments: <b>"+st.paid.c+"</b> · Revenue: <b>KES "+st.paid.t+"</b></p><p><button onclick='bk(0)'>Download backup</button> <button onclick='bk(1)'>Backup with photos</button></p>";
 
- h+="<h2>Members &amp; Private Phone Numbers ("+mb.length+")</h2><table><tr><th>#</th><th>Member</th><th>Gender / Age</th><th>Location</th><th>Email</th><th>Private Phone</th><th>WhatsApp</th><th>Actions</th></tr>"+
+ h+="<h2>Members, Private Phones &amp; Plan Controls ("+mb.length+")</h2><table><tr><th>#</th><th>Member &amp; Bio</th><th>Email</th><th>Private Phone</th><th>WhatsApp</th><th>Plan / Status</th><th>Make Changes</th></tr>"+
   mb.map(function(u){
    var wa=u.whatsappPhone?"https://wa.me/"+encodeURIComponent(u.whatsappPhone)+"?text="+encodeURIComponent("Hello "+u.name+", this is LoveBridge International Admin reaching out to you."):"";
-   return "<tr><td>#"+u.id+"</td><td><b>"+E(u.name)+"</b>"+(u.verified?" ✓":"")+(u.premium?" ⭐":"")+(u.banned?" <span class='f'>[BANNED]</span>":"")+"</td><td>"+E(u.gender)+", "+E(u.age)+"</td><td>"+E((u.city?u.city+", ":"")+u.country)+"</td><td>"+E(u.email)+"</td><td><b>"+E(u.phone||"—")+"</b></td><td>"+(wa?"<a class='wa-btn' href='"+wa+"' target='_blank' rel='noopener'>💬 WhatsApp</a>":"—")+"</td><td><button onclick='warn("+u.id+")'>Warn</button><button class='r' onclick='ban("+u.id+")'>Ban</button></td></tr>";
+   return "<tr><td>#"+u.id+"</td><td><b>"+E(u.name)+"</b> ("+E(u.gender)+", "+E(u.age)+")<br><small>"+E((u.city?u.city+", ":"")+u.country)+"</small>"+(u.bio?"<br><small style='color:#475569'>"+E(u.bio)+"</small>":"")+"</td><td>"+E(u.email)+"</td><td><b>"+E(u.phone||"—")+"</b></td><td>"+(wa?"<a class='wa-btn' href='"+wa+"' target='_blank' rel='noopener'>💬 WhatsApp</a>":"—")+"</td><td>"+(u.premium?"<b style='color:#16a34a'>⭐ Premium</b>":"Free")+(u.verified?" · ✓ Verified":"")+(u.banned?" · <span class='f'>BANNED</span>":"")+"</td><td>"+
+   "<button class='p' onclick='grant("+u.id+",30)'>+30d Plus</button>"+
+   "<button class='p' onclick='grant("+u.id+",90)'>+90d Prem</button>"+
+   (u.premium?"<button onclick='grant("+u.id+",0)'>Revoke</button>":"")+
+   "<button class='g' onclick='verifyUser("+u.id+","+(u.verified?0:1)+")'>"+(u.verified?"Unverify":"✓ Verify")+"</button>"+
+   "<button onclick='editUser("+u.id+","+JSON.stringify(u.name)+","+JSON.stringify(u.city||"")+","+JSON.stringify(u.country||"")+","+JSON.stringify(u.phone||"")+","+JSON.stringify(u.bio||"")+")'>✏️ Edit</button>"+
+   "<button onclick='warn("+u.id+")'>Warn</button>"+
+   "<button class='r' onclick='ban("+u.id+")'>Ban</button>"+
+   "<button class='r' onclick='delUser("+u.id+")'>Delete</button>"+
+   "</td></tr>";
+  }).join("")+"</table>";
+
+ h+="<h2>Payments ("+pay.length+")</h2><table><tr><th>Email</th><th>Plan</th><th>KES</th><th>Status</th><th>Receipt</th><th>Date</th><th>Action</th></tr>"+
+  pay.map(function(x){
+   return "<tr><td>"+E(x.email)+"</td><td>"+E(x.plan)+"</td><td>"+E(x.amount)+"</td><td>"+E(x.status)+"</td><td>"+E(x.receipt)+"</td><td>"+new Date(x.ts).toLocaleString()+"</td><td>"+(x.status==="pending"?"<button class='g' onclick='approvePay(\""+E(x.checkout)+"\")'>✓ Mark Paid &amp; Unlock</button>":"—")+"</td></tr>";
   }).join("")+"</table>";
 
  h+="<h2>Selfie verification ("+sf.length+")</h2><div id='sf'></div>";
  h+="<h2>Reports ("+rp.length+")</h2><table><tr><th>#</th><th>By</th><th>Against</th><th>Reason</th><th></th></tr>"+rp.map(function(x){return"<tr><td>"+x.id+"</td><td>"+x.by+"</td><td>"+x.against+"</td><td>"+E(x.reason)+"</td><td>"+(x.by?"<button onclick='chat("+x.by+","+x.against+")'>View chat</button>":"")+"<button onclick='warn("+x.against+")'>Warn</button><button class='r' onclick='ban("+x.against+")'>Ban</button></td></tr>"}).join("")+"</table>";
- h+="<h2>Newest photos (remove anything that breaks the rules)</h2>"+ph.map(function(p){return"<div class='c'><img src='/api/photo/"+p.id+"'>"+E(p.name)+" (#"+p.uid+")<br><button class='r' onclick='rmp("+p.id+")'>Remove</button><button onclick='warn("+p.uid+")'>Warn</button></div>"}).join("");
- h+="<h2>Payments</h2><table><tr><th>Email</th><th>Plan</th><th>KES</th><th>Status</th><th>Receipt</th><th>Date</th></tr>"+pay.map(function(x){return"<tr><td>"+E(x.email)+"</td><td>"+x.plan+"</td><td>"+x.amount+"</td><td>"+x.status+"</td><td>"+E(x.receipt)+"</td><td>"+new Date(x.ts).toLocaleString()+"</td></tr>"}).join("")+"</table>";
+ h+="<h2>Newest photos</h2>"+ph.map(function(p){return"<div class='c'><img src='/api/photo/"+p.id+"'>"+E(p.name)+" (#"+p.uid+")<br><button class='r' onclick='rmp("+p.id+")'>Remove</button><button onclick='warn("+p.uid+")'>Warn</button></div>"}).join("");
  o.innerHTML=h;
  var box=document.getElementById("sf");
  for(var i=0;i<sf.length;i++){var s=sf[i],b=await(await A("/selfie/"+s.uid)).blob(),d=document.createElement("div");d.className="c";d.innerHTML="<img src='"+URL.createObjectURL(b)+"'><b>"+E(s.name)+"</b><br>"+E(s.email)+"<br><button class='g' onclick='ver("+s.uid+",1)'>Approve</button><button class='r' onclick='ver("+s.uid+",0)'>Reject</button>";box.appendChild(d)}
 }
+async function grant(u,days){await A("/member/"+u+"/grant","POST",{days:days});load()}
+async function verifyUser(u,ok){await A("/member/"+u,"PUT",{verified:Boolean(ok)});load()}
+async function editUser(u,name,city,country,phone,bio){
+ var n=prompt("Name:",name);if(n===null)return;
+ var c=prompt("City:",city);if(c===null)return;
+ var co=prompt("Country:",country);if(co===null)return;
+ var ph=prompt("Phone / WhatsApp:",phone);if(ph===null)return;
+ var bi=prompt("About / Bio:",bio);if(bi===null)return;
+ await A("/member/"+u,"PUT",{name:n,city:c,country:co,phone:ph,bio:bi});load();
+}
+async function delUser(u){if(confirm("Permanently delete member #"+u+"?")){await A("/member/"+u,"DELETE");load()}}
+async function approvePay(chk){if(confirm("Mark payment paid and unlock unlimited chat + WhatsApp for this user?")){await A("/payment/"+chk+"/approve","POST");load()}}
 async function ver(u,ok){await A("/verify/"+u+"/"+ok,"POST");load()}
 async function ban(u){if(confirm("Ban member #"+u+"?")){await A("/ban/"+u,"POST");load()}}
 async function rmp(id){if(confirm("Remove this photo?")){await A("/photo/"+id+"/delete","POST");load()}}
-async function warn(u){var t=prompt("Warning for member #"+u+" (they see it on their dashboard and by email):");if(t){var r=await A("/warn/"+u,"POST",{text:t});alert(r.ok?"Warning sent":"Could not send")}}
-async function chat(a,b){var c=document.getElementById("ch"),L=await(await A("/chat/"+a+"/"+b)).json();c.style.display="block";c.innerHTML="<b>Conversation between #"+a+" and #"+b+"</b> <button onclick=\"this.parentNode.style.display='none'\">Close</button><br>"+(L.map(function(m){return"<p style='margin:6px 0'>"+(m.flag?"<span class='f'>⚠️ </span>":"")+"<b>#"+m.from+":</b> "+E(m.body)+" <small>"+new Date(m.ts).toLocaleString()+"</small></p>"}).join("")||"No messages");c.scrollIntoView()}
+async function warn(u){var t=prompt("Warning for member #"+u+":");if(t){var r=await A("/warn/"+u,"POST",{text:t});alert(r.ok?"Warning sent":"Could not send")}}
+async function chat(a,b){var c=document.getElementById("ch"),L=await(await A("/chat/"+a+"/"+b)).json();c.style.display="block";c.innerHTML="<b>Conversation between #"+a+" and #"+b+"</b> <button onclick=\"this.parentNode.style.display='none'\">Close</button><br>"+(L.map(function(m){return"<p style='margin:6px 0'>"+(m.flag?"<span class='f'>⚠️ </span>":"")+"<b>#"+m.fromu+":</b> "+E(m.body)+" <small>"+new Date(m.ts).toLocaleString()+"</small></p>"}).join("")||"No messages");c.scrollIntoView()}
 async function bk(p){var r=await A("/export?photos="+p);var b=await r.blob(),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove()}
 </script></body></html>
